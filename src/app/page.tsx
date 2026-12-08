@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { COMPANY } from "@/lib/company";
 import {
   Section,
   PrimaryButton,
@@ -22,7 +23,7 @@ const LETTERHEAD: { term: string; lines: string[] }[] = [
   { term: "Certified", lines: CERTIFICATIONS },
   {
     term: "Company",
-    lines: ["Invision Solutions Ltd", "No. 16056944, England & Wales"],
+    lines: [COMPANY.legalName, `No. ${COMPANY.number}, England & Wales`],
   },
 ];
 

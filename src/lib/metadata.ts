@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SERVICES } from "@/lib/content";
 import { PUBLIC_CONTACT_ADDRESS } from "@/lib/mailboxes";
+import { COMPANY } from "@/lib/company";
 import { PERSONAL_LINKEDIN_URL, SOCIAL_LINKS } from "@/components/social-icons";
 
 /**
@@ -48,10 +49,10 @@ export function pageMetadata({
 /**
  * Structured data for the organisation and its founder.
  *
- * Built only from facts this site already states in public: the company name,
- * the public contact address, the founder's name and title, and the profiles
- * the footer already links to. It deliberately carries no address, no area
- * served, no ratings and no counts. Structured data that asserts something the
+ * Built only from facts this site already states in public: the company name
+ * and number, the registered office shown in the footer, the public contact
+ * address, the founder's name and title, and the profiles the footer already
+ * links to. It deliberately carries no area served, no ratings and no counts. Structured data that asserts something the
  * visible page does not is worse than none, and it is the first thing a
  * reviewer of a security consultancy's site would check.
  */
@@ -60,7 +61,13 @@ export const ORGANISATION_JSON_LD = {
   "@type": "ProfessionalService",
   "@id": `${SITE_URL}/#organisation`,
   name: SITE_NAME,
-  legalName: "Invision Solutions Ltd",
+  legalName: COMPANY.legalName,
+  identifier: {
+    "@type": "PropertyValue",
+    propertyID: "Companies House number",
+    value: COMPANY.number,
+  },
+  address: { "@type": "PostalAddress", ...COMPANY.postalAddress },
   url: SITE_URL,
   email: PUBLIC_CONTACT_ADDRESS,
   founder: {

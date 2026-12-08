@@ -44,4 +44,4 @@ a guarantee of any outcome.
 
 ## Contact
 
-Permission requests: david@invisionsolutions.co.uk
+Permission requests: admin@invisionsolutions.co.uk

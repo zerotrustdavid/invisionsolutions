@@ -201,18 +201,25 @@ function Row({
 }
 
 /**
- * The published contact address as a mailto link with an envelope icon, for the
- * places where the address stands on its own as a way to get in touch. Where it
+ * A published address as a mailto link with an envelope icon (the contact
+ * address unless another is given), for the places where it stands on its own
+ * as a way to get in touch. Where it
  * sits inside a sentence it stays plain text, because an icon there would
  * interrupt the reading. The icon is decorative: the link's accessible name is
  * the address itself. The underline is on the text only, so it does not run
  * under the icon.
  */
-function EmailLink({ className = "" }: { className?: string }) {
+function EmailLink({
+  className = "",
+  address = PUBLIC_CONTACT_ADDRESS,
+}: {
+  className?: string;
+  address?: string;
+}) {
   return (
     <a
-      href={`mailto:${PUBLIC_CONTACT_ADDRESS}`}
-      className={`inline-flex items-center gap-2 ${className}`}
+      href={`mailto:${address}`}
+      className={`inline-flex min-w-0 max-w-full items-center gap-2 ${className}`}
     >
       <Mail
         size={16}
@@ -221,7 +228,7 @@ function EmailLink({ className = "" }: { className?: string }) {
         aria-hidden="true"
         focusable="false"
       />
-      <span className="link">{PUBLIC_CONTACT_ADDRESS}</span>
+      <span className="link min-w-0 [overflow-wrap:anywhere]">{address}</span>
     </a>
   );
 }

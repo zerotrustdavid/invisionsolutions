@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PUBLIC_CONTACT_ADDRESS } from "@/lib/mailboxes";
 import type { FormKind } from "@/lib/enquiry";
 
@@ -36,6 +37,32 @@ const REASONS: Record<Failure, string> = {
   unreachable: "The request did not reach the site, so nothing was sent. Please check your connection and try again.",
 };
 
+/**
+ * What the browser may fill in for each field (WCAG 2.2 success criterion 1.3.5,
+ * Identify Input Purpose). Fields with no standard purpose are left alone.
+ */
+const AUTOCOMPLETE: Record<string, string> = {
+  name: "name",
+  email: "email",
+  company: "organization",
+  role: "organization-title",
+};
+
+/**
+ * Said beside the submit button, where the details are collected, so nobody
+ * sends anything without being told what happens to it. Replying to an enquiry
+ * does not rest on consent, so this is information, not a tick box: a box that
+ * had to be ticked would suggest a choice the visitor does not really have.
+ * Publication of a testimonial does rest on consent, and that choice is the
+ * form's own "May I publish this?" field.
+ */
+const PRIVACY_NOTE: Record<FormKind, string> = {
+  contact: "I use these details to reply to you, never for marketing.",
+  enquiry: "I use these details to reply to you, never for marketing.",
+  testimonial:
+    "I use these details to reply to you and, only in the way you choose above, to publish your words. Never for marketing.",
+};
+
 const inputClass =
   "mt-2 w-full rounded-[3px] border border-control bg-paper px-3.5 py-3 font-sans text-[0.9375rem] text-ink placeholder:text-faint outline-none transition-colors focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent";
 
@@ -61,6 +88,14 @@ function EnquiryForm({
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+
+  // The form, and the button that had focus, are replaced by the confirmation.
+  // Move focus to it, so keyboard and screen reader users land on the outcome
+  // rather than at the top of the page.
+  useEffect(() => {
+    if (status === "success") successRef.current?.focus();
+  }, [status]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,7 +146,12 @@ function EnquiryForm({
 
   if (status === "success") {
     return (
-      <div role="status" className="border-t border-line-strong pt-8">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        className="border-t border-line-strong pt-8 outline-none"
+      >
         <p className="t-label">{successTitle}</p>
         <p className="mt-3 font-serif text-[1.375rem] leading-snug text-ink">
           {successBody}
@@ -179,6 +219,7 @@ function EnquiryForm({
                   id={id}
                   name={field.name}
                   type={field.type ?? "text"}
+                  autoComplete={AUTOCOMPLETE[field.name]}
                   required={field.required}
                   placeholder={field.placeholder}
                   className={inputClass}
@@ -214,6 +255,13 @@ function EnquiryForm({
       >
         {status === "submitting" ? "Sending…" : submitLabel}
       </button>
+      <p className="mt-4 max-w-[34rem] font-sans text-[0.8125rem] leading-relaxed text-slate">
+        {PRIVACY_NOTE[kind]} The{" "}
+        <Link href="/privacy" className="link">
+          privacy notice
+        </Link>{" "}
+        explains what I keep and for how long.
+      </p>
     </form>
   );
 }

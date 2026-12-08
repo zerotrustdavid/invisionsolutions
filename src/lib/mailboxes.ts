@@ -1,26 +1,32 @@
 /**
- * The address the site publishes.
+ * Every address the site publishes, and the one it delivers form mail to.
  *
- * Forms do not use it to decide where mail goes: they post to /api/enquiry,
- * which sends through Resend to ENQUIRY_TO, defaulting to this address. See
- * src/app/api/enquiry/route.ts, which is the one place the mail environment is
- * read.
+ * Each published address has one job, so a visitor is never left guessing which
+ * to use, and each was checked to receive mail before it went on the site.
+ * Use the constant, never a literal: every address on the site comes from here.
+ *
+ *   contact@  new work: the contact, enquiry and testimonial pages, the footer
+ *   info@     general questions about the company
+ *   admin@    legal, privacy, data rights, complaints, accessibility, security
+ *   billing@  invoices, payments and refunds
+ */
+export const PUBLIC_CONTACT_ADDRESS = "contact@invisionsolutions.co.uk";
+export const INFO_ADDRESS = "info@invisionsolutions.co.uk";
+export const ADMIN_ADDRESS = "admin@invisionsolutions.co.uk";
+export const BILLING_ADDRESS = "billing@invisionsolutions.co.uk";
+
+/**
+ * Where form submissions are delivered unless ENQUIRY_TO overrides it.
+ *
+ * Deliberately not the published address. Form delivery is the lead path, and
+ * this is the mailbox it was proven to reach end to end on the live site, so
+ * changing what the site publishes does not move where leads land. Change this
+ * only after a live submission has been seen arriving at the new address.
  *
  * Before this the forms posted from the browser to a third-party form service
  * using a public key, with the recipient set in that service's dashboard. The
  * code could not see that setting, and on 27 November 2026 a form reported
- * "sent" while nothing arrived, with no way to tell why from here. Nothing reads
- * any NEXT_PUBLIC_WEB3FORMS_KEY* variable any more; delete them from the hosting
- * dashboard so a stale one cannot mislead anybody.
+ * "sent" while nothing arrived. The forms now post to /api/enquiry; see
+ * src/app/api/enquiry/route.ts, the one place the mail environment is read.
  */
-
-/**
- * The only address the site publishes, and where enquiries are sent by default.
- *
- * Every `mailto:` link on the site points here too. /services previously
- * published sales@ and /testimonials published hello@; both mailboxes are being
- * retired along with the per-department forms, so advertising them would leave
- * dead addresses on a live site. A mailto links straight to the mailbox, so this
- * is about where mail can actually be read.
- */
-export const PUBLIC_CONTACT_ADDRESS = "david@invisionsolutions.co.uk";
+export const FORM_DELIVERY_ADDRESS = "david@invisionsolutions.co.uk";
