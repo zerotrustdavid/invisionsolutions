@@ -1,11 +1,12 @@
 import { SITE_URL } from "@/lib/metadata";
-import { PUBLIC_CONTACT_ADDRESS } from "@/lib/mailboxes";
+import { ADMIN_ADDRESS } from "@/lib/mailboxes";
 
 /**
  * RFC 9116 security.txt.
  *
  * A security consultancy without one is conspicuous, and it is the first place
- * a researcher looks for how to report something.
+ * a researcher looks for how to report something. Reports go to admin@, the
+ * address the site gives for legal, privacy and security matters.
  *
  * `Expires` is required by the RFC and must be under a year out. This route is
  * statically generated, so the date is computed at build time and is therefore
@@ -24,7 +25,7 @@ export function GET() {
 
   const body =
     [
-      `Contact: mailto:${PUBLIC_CONTACT_ADDRESS}`,
+      `Contact: mailto:${ADMIN_ADDRESS}`,
       `Expires: ${expires}`,
       "Preferred-Languages: en",
       `Canonical: ${SITE_URL}/.well-known/security.txt`,

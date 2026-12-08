@@ -7,7 +7,8 @@ which sends each submission by email.
 
 ## Reporting a vulnerability
 
-Email **david@invisionsolutions.co.uk**.
+Email **admin@invisionsolutions.co.uk**. The same address is in
+`/.well-known/security.txt`.
 
 Please include enough detail to reproduce the issue: the affected URL or file, the
 steps, and what you observed. If you have a proof of concept, send it rather than

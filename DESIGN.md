@@ -59,11 +59,16 @@ theme, and it was the one the owner saw whenever their system was set to dark.)
 and text links for everything else. Links in running text are underlined, never
 told apart by colour alone.
 
-**The contact address** is a mailto link with an envelope icon (`EmailLink` in
-`ui.tsx`) wherever it stands on its own as a way to get in touch: the home page's
-closing line, the contact, enquiries and testimonials pages, and the footer's
-contact list on every page. Inside a sentence (`/services`, `/privacy`) it stays
-plain text, because an icon there would interrupt the reading. The icon is
+**The published addresses** each have one job, and all of them come from
+`src/lib/mailboxes.ts`: `contact@` for new work, `info@` for general questions,
+`admin@` for legal, privacy, accessibility and security, and `billing@` for
+invoices, payments and refunds. An address is a mailto link with an envelope icon
+(`EmailLink` in `ui.tsx`) wherever it stands on its own as a way to get in touch:
+the home page's closing line, the contact and testimonials pages (`contact@`), the
+enquiries page and the footer's company details (`info@`), and the footer's
+contact list on every page (`contact@`). Inside a sentence (`/services` and the
+legal pages) it stays plain text, because an icon there would interrupt the
+reading. The icon is
 decorative and hidden from assistive technology, so the link's name is just the
 address, and the underline sits under the text only.
 
