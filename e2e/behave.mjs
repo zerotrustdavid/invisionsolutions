@@ -200,11 +200,32 @@ ok((await m.locator("#mobile-nav").count()) === 0, "mobile menu starts closed");
 const toggle = m.getByRole("button", { name: "Open menu" });
 await toggle.click();
 ok((await m.locator("#mobile-nav").isVisible()) && (await m.getByRole("button", { name: "Close menu" }).getAttribute("aria-expanded")) === "true", "menu opens, aria-expanded=true");
+ok((await m.locator("#mobile-nav").getByRole("link", { name: "Contact", exact: true }).getAttribute("href")) === "/contact", "mobile menu has a Contact link to /contact");
 await m.locator("#mobile-nav").getByRole("link", { name: "Services" }).click();
 await m.waitForURL("**/services");
 ok((await m.locator("#mobile-nav").count()) === 0, "menu closes after choosing a link");
 const k = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 await k.goto(base + "/", { waitUntil: "networkidle" });
+const deskContact = k.locator('header nav[aria-label="Main"]').getByRole("link", { name: "Contact", exact: true });
+ok((await deskContact.isVisible()) && (await deskContact.getAttribute("href")) === "/contact", "header has a visible Contact link to /contact");
+// The desktop nav first appears at 1024px (lg) and gains the button at 1280px (xl).
+// At each width: no sideways scroll, the nav clears the logo, and no link wraps.
+for (const width of [1024, 1279, 1280]) {
+  const narrow = await (await b.newContext({ viewport: { width, height: 800 } })).newPage();
+  await narrow.goto(base + "/", { waitUntil: "networkidle" });
+  const fit = await narrow.evaluate(() => {
+    const header = document.querySelector("header[data-site-header]");
+    const nav = header.querySelector('nav[aria-label="Main"]').getBoundingClientRect();
+    const logo = header.querySelector('a[href="/"]').getBoundingClientRect();
+    const wrapped = [...header.querySelectorAll('nav[aria-label="Main"] a')]
+      .filter((a) => a.offsetParent !== null)
+      .filter((a) => { const r = document.createRange(); r.selectNodeContents(a); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })
+      .map((a) => a.textContent.trim());
+    return { gap: Math.round(nav.left - logo.right), right: nav.right, width: innerWidth, scroll: document.documentElement.scrollWidth, wrapped };
+  });
+  ok(fit.right <= fit.width && fit.scroll <= fit.width && fit.gap >= 24 && fit.wrapped.length === 0,
+    `header nav fits at ${width}px (gap to logo ${fit.gap}px, scroll width ${fit.scroll}, wrapped: ${fit.wrapped.join(", ") || "none"})`);
+}
 await k.keyboard.press("Tab");
 ok((await k.evaluate(() => document.activeElement?.textContent?.trim())) === "Skip to content", "first Tab stop is the skip link");
 await k.keyboard.press("Enter");

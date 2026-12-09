@@ -14,9 +14,9 @@
  * unchanged from the previous setup because mail rules filter on it.
  */
 export const FORM_SUBJECTS = {
-  contact: "New enquiry — Invision Solutions website",
-  enquiry: "General enquiry — Invision Solutions website",
-  testimonial: "New testimonial — Invision Solutions website",
+  contact: "New enquiry: Invision Solutions website",
+  enquiry: "General enquiry: Invision Solutions website",
+  testimonial: "New testimonial: Invision Solutions website",
 } as const;
 
 export type FormKind = keyof typeof FORM_SUBJECTS;

@@ -33,10 +33,15 @@ test("a complete contact form is accepted and builds the email", () => {
   assert.ok(r.text.includes("/contact"));
 });
 
-test("subjects are the three existing lines, unchanged", () => {
-  assert.equal(FORM_SUBJECTS.contact, "New enquiry — Invision Solutions website");
-  assert.equal(FORM_SUBJECTS.enquiry, "General enquiry — Invision Solutions website");
-  assert.equal(FORM_SUBJECTS.testimonial, "New testimonial — Invision Solutions website");
+test("subjects are the three expected lines", () => {
+  assert.equal(FORM_SUBJECTS.contact, "New enquiry: Invision Solutions website");
+  assert.equal(FORM_SUBJECTS.enquiry, "General enquiry: Invision Solutions website");
+  assert.equal(FORM_SUBJECTS.testimonial, "New testimonial: Invision Solutions website");
+});
+
+test("no subject contains an em dash or en dash", () => {
+  for (const [kind, subject] of Object.entries(FORM_SUBJECTS))
+    assert.ok(!/[\u2013\u2014]/.test(subject), `${kind} subject contains a dash: ${subject}`);
 });
 
 test("the enquiry form does not need engagement type or company", () => {

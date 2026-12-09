@@ -165,7 +165,7 @@ function EnquiryForm({
       onSubmit={handleSubmit}
       className={`border-t border-line-strong ${compact ? "pt-6" : "pt-8"}`}
     >
-      {/* Honeypot — unchecked checkboxes are omitted from FormData by browsers. */}
+      {/* Honeypot: unchecked checkboxes are omitted from FormData by browsers. */}
       <input
         type="checkbox"
         name="botcheck"
