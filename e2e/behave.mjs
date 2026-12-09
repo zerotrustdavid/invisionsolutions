@@ -173,31 +173,37 @@ for (const path of ["/contact", "/enquiries", "/testimonials"]) {
   ok(r.note && r.note.href === "/privacy" && /never for marketing/i.test(r.note.t), `${path}: privacy note beside the button links to /privacy`);
   ok(r.submit && r.submit.length > 4 && r.submit !== "Send" && r.submit !== "Submit", `${path}: the button says what it does ("${r.submit}")`);
 }
-{
-  // Keyboard only: focus the first field, then Tab and type, and send with Enter.
+// Keyboard only, on every form: focus the first field, then Tab through the rest,
+// typing into text fields and choosing with ArrowDown in selects, and send with Enter.
+for (const path of ["/contact", "/enquiries", "/testimonials"]) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
   let posted = null;
   await p.route("**/api/enquiry", async (route) => { posted = route.request().postData(); await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }); });
-  await p.goto(base + "/contact", { waitUntil: "networkidle" });
-  await p.focus("#contact-name");
+  await p.goto(base + path, { waitUntil: "networkidle" });
+  // The visible fields in document order: what Tab should visit.
+  const fields = await p.evaluate(() =>
+    [...document.querySelectorAll("form input, form select, form textarea")]
+      .filter((e) => e.name !== "botcheck" && e.offsetParent !== null)
+      .map((e) => ({ id: e.id, name: e.name, tag: e.tagName })));
+  await p.focus("#" + fields[0].id);
   const order = [];
-  const step = async (keys) => { await p.keyboard.type(keys); order.push(await p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName)); await p.keyboard.press("Tab"); };
-  await step("Key Board");
-  await step("kb@example.com");
-  await step("Acme");
-  order.push(await p.evaluate(() => document.activeElement?.id));
-  await p.keyboard.press("ArrowDown");
-  await p.keyboard.press("Tab");
-  await step("typed with keys only");
+  const typed = {};
+  for (const f of fields) {
+    order.push(await p.evaluate(() => document.activeElement?.id));
+    if (f.tag === "SELECT") await p.keyboard.press("ArrowDown");
+    else { typed[f.name] = f.name === "email" ? "kb@example.com" : `typed ${f.name}`; await p.keyboard.type(typed[f.name]); }
+    await p.keyboard.press("Tab");
+  }
   const onButton = await p.evaluate(() => document.activeElement?.getAttribute("type"));
-  ok(JSON.stringify(order) === JSON.stringify(["contact-name", "contact-email", "contact-company", "contact-engagement_type", "contact-message"]), `/contact: Tab moves through the fields in order (${order.join(" > ")})`);
-  ok(onButton === "submit", "/contact: Tab from the last field reaches the send button");
+  ok(fields.length >= 4 && JSON.stringify(order) === JSON.stringify(fields.map((f) => f.id)), `${path}: Tab moves through the fields in order (${order.join(" > ")})`);
+  ok(onButton === "submit", `${path}: Tab from the last field reaches the send button`);
   await p.keyboard.press("Enter");
   await p.waitForTimeout(500);
   const j = posted ? JSON.parse(posted) : null;
-  ok(j && j.fields.name === "Key Board" && j.fields.engagement_type && j.fields.message === "typed with keys only", "/contact: a keyboard-only submission sends every field, including the select");
-  ok(await p.evaluate(() => document.activeElement?.getAttribute("role")) === "status", "/contact: after sending, focus is on the confirmation");
+  const sent = j && fields.every((f) => (f.tag === "SELECT" ? Boolean(j.fields[f.name]) : j.fields[f.name] === typed[f.name]));
+  ok(sent, `${path}: a keyboard-only submission sends every field, including the selects`);
+  ok(await p.evaluate(() => document.activeElement?.getAttribute("role")) === "status", `${path}: after sending, focus is on the confirmation`);
   await ctx.close();
 }
 
