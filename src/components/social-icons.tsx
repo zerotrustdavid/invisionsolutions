@@ -55,7 +55,7 @@ export const PERSONAL_LINKEDIN_URL = "https://www.linkedin.com/in/dblevi/";
 
 /**
  * Company-level profiles for the site-wide footer. David's personal LinkedIn
- * is deliberately not here — two identical LinkedIn glyphs side by side are
+ * is deliberately not here: two identical LinkedIn glyphs side by side are
  * indistinguishable at a glance, so it lives with the founder bio on
  * /approach, where the personal context makes it unambiguous.
  */

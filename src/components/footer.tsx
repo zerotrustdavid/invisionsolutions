@@ -14,7 +14,7 @@ const SITE_LINKS = [
 ];
 
 const CONTACT_LINKS = [
-  { href: "/contact", label: "Start a conversation" },
+  { href: "/contact", label: "Contact form" },
   { href: "/enquiries", label: "Enquiries" },
 ];
 

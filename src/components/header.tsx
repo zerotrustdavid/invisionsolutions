@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { href: "/case-studies", label: "Case studies" },
   { href: "/testimonials", label: "Testimonials" },
   { href: "/enquiries", label: "Enquiries" },
+  { href: "/contact", label: "Contact" },
 ];
 
 function Header() {
@@ -44,7 +45,7 @@ function Header() {
                 key={link.href}
                 href={link.href}
                 aria-current={current ? "page" : undefined}
-                className={`font-sans text-[0.9375rem] underline-offset-[0.5em] transition-colors hover:text-ink ${
+                className={`whitespace-nowrap font-sans text-[0.9375rem] underline-offset-[0.5em] transition-colors hover:text-ink ${
                   current
                     ? "text-ink underline decoration-accent decoration-2"
                     : "text-slate"
@@ -54,10 +55,11 @@ function Header() {
               </Link>
             );
           })}
+          {/* Below xl the Contact link above covers this, and the row has no
+              room for both. */}
           <Link
             href="/contact"
-            aria-current={pathname === "/contact" ? "page" : undefined}
-            className="rounded-[3px] border border-ink px-4 py-2.5 font-sans text-[0.9375rem] font-medium leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
+            className="hidden whitespace-nowrap rounded-[3px] border border-ink px-4 py-2.5 font-sans text-[0.9375rem] font-medium leading-none text-ink transition-colors hover:bg-ink hover:text-paper xl:block"
           >
             Start a conversation
           </Link>
@@ -95,13 +97,6 @@ function Header() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              href="/contact"
-              onClick={() => setOpen(false)}
-              className="py-4 font-sans text-lg font-medium text-ink"
-            >
-              Start a conversation
-            </Link>
           </div>
         </nav>
       )}

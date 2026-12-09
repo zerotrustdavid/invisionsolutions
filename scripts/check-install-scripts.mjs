@@ -103,7 +103,7 @@ const found = findPackagesWithScripts("node_modules");
 
 if (found.length === 0) {
   console.log(
-    "check:install-scripts — no dependency install scripts found.\n" +
+    "check:install-scripts: no dependency install scripts found.\n" +
       "If node_modules is absent, run npm install first; this check needs a " +
       "populated tree to inspect.",
   );
@@ -113,7 +113,7 @@ if (found.length === 0) {
 const unreviewed = found.filter((pkg) => !ALLOWED[pkg.name]);
 
 console.log(
-  `check:install-scripts — ${found.length} package(s) ship install scripts:\n`,
+  `check:install-scripts: ${found.length} package(s) ship install scripts:\n`,
 );
 for (const pkg of found) {
   const status = ALLOWED[pkg.name] ? "allowed" : "NOT REVIEWED";
