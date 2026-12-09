@@ -81,8 +81,13 @@ function PageHead({
   );
 }
 
+// The solid buttons carry a border in their own fill colour, and their padding
+// is one pixel less to keep the same size. With no extension it cannot be seen.
+// Dark Reader (and extensions like it) darkens the fill to almost the colour of
+// the dark page it draws, but redraws a border as a visible edge, so the button
+// keeps its shape.
 const BUTTON =
-  "inline-flex items-center gap-2 rounded-[3px] px-5 py-3 font-sans text-[0.9375rem] font-medium leading-none transition-colors";
+  "inline-flex items-center gap-2 rounded-[3px] border px-[19px] py-[11px] font-sans text-[0.9375rem] font-medium leading-none transition-colors";
 
 /** The one solid call to action on a page. */
 function PrimaryButton({
@@ -95,7 +100,7 @@ function PrimaryButton({
   return (
     <Link
       href={href}
-      className={`${BUTTON} bg-ink text-paper hover:bg-accent`}
+      className={`${BUTTON} border-ink bg-ink text-paper hover:border-accent hover:bg-accent`}
     >
       {children}
     </Link>
@@ -134,7 +139,7 @@ function ExternalPrimaryButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${BUTTON} bg-ink text-paper hover:bg-accent`}
+      className={`${BUTTON} border-ink bg-ink text-paper hover:border-accent hover:bg-accent`}
     >
       {children}
       <ArrowUpRight size={16} aria-hidden="true" />

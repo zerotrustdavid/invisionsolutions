@@ -251,7 +251,7 @@ function EnquiryForm({
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="mt-7 inline-flex items-center gap-2 rounded-[3px] bg-ink px-5 py-3 font-sans text-[0.9375rem] font-medium leading-none text-paper transition-colors hover:bg-accent disabled:opacity-60"
+        className="mt-7 inline-flex items-center gap-2 rounded-[3px] border border-ink bg-ink px-[19px] py-[11px] font-sans text-[0.9375rem] font-medium leading-none text-paper transition-colors hover:border-accent hover:bg-accent disabled:opacity-60"
       >
         {status === "submitting" ? "Sending…" : submitLabel}
       </button>
