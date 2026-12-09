@@ -41,7 +41,10 @@ for (const scheme of SCHEMES) {
     page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
     for (const route of ROUTES) {
       current = route;
-      const resp = await page.goto(base + route, { waitUntil: "networkidle" });
+      // A page with Cloudflare's widget never goes network-idle (the widget keeps
+      // talking to Cloudflare), so wait for load and give idle a bounded chance.
+      const resp = await page.goto(base + route, { waitUntil: "load" });
+      await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
       if (await page.locator("[data-turnstile]").count()) widgetOn.add(route);
       const tag = `${scheme}/${width}px ${route}`;
 

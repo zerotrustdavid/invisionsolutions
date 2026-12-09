@@ -32,6 +32,10 @@ const t = tally();
 const originOf = (url) => { try { return new URL(url).origin; } catch { return ""; } };
 const browser = await launch();
 
+// Pages are loaded to "load", not "networkidle": a page with the widget never
+// goes idle, because the widget keeps talking to Cloudflare.
+const settle = (page) => page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+
 // Fill every visible required field with something valid.
 async function fill(page) {
   for (const el of await page.locator("form [required]").all()) {
@@ -60,7 +64,8 @@ for (const route of PAGES) {
   const page = await ctx.newPage();
   const cf = [];
   page.on("request", (r) => originOf(r.url()) === CF && cf.push(r.url()));
-  const resp = await page.goto(base + route, { waitUntil: "networkidle" });
+  const resp = await page.goto(base + route, { waitUntil: "load" });
+  await settle(page);
   const csp = resp.headers()["content-security-policy"] ?? "";
   // The sources of one directive, as exact tokens.
   const directive = (name) => (csp.split(";").map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name) ?? []).slice(1);
@@ -68,9 +73,10 @@ for (const route of PAGES) {
   const widgets = await page.locator("[data-turnstile]").count();
 
   t.ok(widgets === (ON && isForm ? 1 : 0), `${route}: ${widgets} Turnstile widget(s)`);
-  t.ok(directive("script-src").includes(CF) === ON && directive("frame-src").includes(CF) === ON,
+  const lists = (name) => directive(name).some((source) => source === CF);
+  t.ok(lists("script-src") === ON && lists("frame-src") === ON,
     `${route}: CSP ${ON ? "allows" : "does not list"} ${CF} in script-src and frame-src`);
-  t.ok(!directive("connect-src").includes(CF), `${route}: connect-src does not allow Cloudflare`);
+  t.ok(!lists("connect-src"), `${route}: connect-src does not allow Cloudflare`);
   if (!(ON && isForm)) t.ok(cf.length === 0, `${route}: no request to ${CF} (${cf.length})`);
   else {
     const token = await waitForToken(page);
@@ -107,7 +113,7 @@ if (ON) {
       sent = r.request().postDataJSON();
       await r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     });
-    await page.goto(base + route, { waitUntil: "networkidle" });
+    await page.goto(base + route, { waitUntil: "load" });
     const token = await waitForToken(page);
     await fill(page);
     await page.locator('form button[type="submit"]').click();
@@ -133,7 +139,7 @@ if (ON) {
       posted = true;
       return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     });
-    await page.goto(base + "/testimonials", { waitUntil: "networkidle" });
+    await page.goto(base + "/testimonials", { waitUntil: "load" });
     await fill(page);
     await page.locator('form button[type="submit"]').click();
     await page.waitForTimeout(800);
