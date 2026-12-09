@@ -23,6 +23,10 @@ e2e/serve.sh 3210                 # refuses a busy port and checks the version
 node e2e/audit.mjs http://localhost:3210
 ```
 
+Playwright uses its own Chromium build for its version. Where that is not
+installed, point `E2E_CHROME_PATH` at a Chromium already on the machine; CI uses
+the runner's Chrome through `E2E_CHROME_CHANNEL=chrome`.
+
 `serve.sh` exists because a stale server once kept answering while the new one
 had failed to start, and the wrong site was tested.
 
