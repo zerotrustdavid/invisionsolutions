@@ -1,0 +1,86 @@
+name: Browser checks
+
+# The checks that need a real browser, against a production build: issue #51.
+#
+#   logo         the logo against the brand spec, and the site staying light
+#                under a dark system setting; the icons' corners.
+#   dark-reader  the logo and solid buttons still visible under the Dark Reader
+#                extension's own engine.
+#   behave       each form against every answer /api/enquiry can give, the
+#                published addresses and statutory details, keyboard use.
+#   audit        axe, overflow at six widths, headings, a real 404, and no
+#                cookie, device storage or request to another origin.
+#
+# Each runs as its own step, so one failing does not hide the others.
+#
+# Deliberately not a required check yet. The owner decides that, once these
+# have been stable on several pull requests.
+#
+# Deliberately `pull_request`, never `pull_request_target`, as in ci.yml.
+on:
+  pull_request:
+  workflow_dispatch:
+
+# Read-only, and no secrets: the forms' route is stubbed in the browser, so the
+# build needs no mail configuration and nothing is sent.
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Browser checks (production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The Chrome already installed on GitHub's runner, so no browser is
+      # downloaded. Locally, Playwright's own Chromium is used instead.
+      E2E_CHROME_CHANNEL: chrome
+      PORT: "3210"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      # --ignore-scripts for the same reason as in ci.yml.
+      - name: Install the site
+        run: npm ci --ignore-scripts
+
+      # The checks' own dependencies live in e2e/ with their own lockfile, so
+      # the site's build never installs them.
+      - name: Install the checks
+        run: npm ci --ignore-scripts --prefix e2e
+
+      - name: Check the checks' dependency install scripts
+        working-directory: e2e
+        run: node ../scripts/check-install-scripts.mjs
+
+      - name: Build
+        run: npm run build
+
+      - name: Start the production build
+        id: serve
+        run: e2e/serve.sh "$PORT"
+
+      - name: Logo
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: node e2e/logo.mjs "http://localhost:$PORT"
+
+      - name: Dark Reader
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: node e2e/dark-reader.mjs "http://localhost:$PORT"
+
+      - name: Behaviour
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: node e2e/behave.mjs "http://localhost:$PORT"
+
+      - name: Audit
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: node e2e/audit.mjs "http://localhost:$PORT"

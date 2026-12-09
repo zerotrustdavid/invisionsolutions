@@ -1,0 +1,12 @@
+{
+  "name": "invisionsolutions-e2e",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Browser checks run against a production build. Separate from the site's own package.json so none of this is installed by the site's build.",
+  "dependencies": {
+    "axe-core": "4.10.3",
+    "darkreader": "4.9.135",
+    "playwright": "1.63.0"
+  }
+}

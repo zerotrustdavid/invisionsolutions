@@ -53,6 +53,10 @@ route. Adding an origin widens where injected script could send data.
 `npm run test:enquiry` tests the rules that decide what may reach the inbox.
 Run it after touching `src/lib/enquiry.ts`.
 
+`e2e/` holds the browser checks (logo, Dark Reader, form behaviour, audit), run
+on every pull request against a production build. When a page or a published
+address is added, add it to `e2e/lib.mjs` too. See `e2e/README.md`.
+
 ## Addresses, company details and legal pages
 
 Every email address the site shows comes from `src/lib/mailboxes.ts`, each with
