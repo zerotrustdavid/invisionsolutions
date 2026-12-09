@@ -16,7 +16,10 @@ export function baseUrl() {
 // browser is downloaded there. Locally, Playwright's own Chromium is used.
 export function launch() {
   const channel = process.env.E2E_CHROME_CHANNEL;
-  return chromium.launch(channel ? { channel } : {});
+  // E2E_CHROME_PATH: a Chromium already on the machine, when Playwright's own build
+  // for this version is not installed (as in some sandboxes).
+  const executablePath = process.env.E2E_CHROME_PATH;
+  return chromium.launch(channel ? { channel } : executablePath ? { executablePath } : {});
 }
 
 // Every check reports each assertion as pass or FAIL and exits 1 if any failed.

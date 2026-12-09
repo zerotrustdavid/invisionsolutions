@@ -41,20 +41,10 @@ const HOOKS = ["preinstall", "install", "postinstall"];
 // an unused permit is not harmless, because if a future sharp reintroduces an
 // install script it should fail this check and be re-reviewed, not sail through
 // on a rationale written for a script that no longer exists.
-const ALLOWED = {
-  "unrs-resolver": {
-    reason:
-      "Development only. Arrives via eslint-config-next through " +
-      "eslint-import-resolver-typescript. The postinstall selects the correct " +
-      "platform-specific native binding from the package's own " +
-      "optionalDependencies, which npm has already installed.",
-    verified:
-      "Read node_modules/unrs-resolver/postinstall.js. It is three lines " +
-      "calling checkAndPreparePackage from napi-postinstall against its own " +
-      "package.json. Lint was confirmed to pass after an install with " +
-      "--ignore-scripts, so the binding resolves without it.",
-  },
-};
+// unrs-resolver was listed here while the tree carried 1.12.x, whose postinstall
+// picked a native binding. 1.13.0, arriving with eslint-config-next 16.5.1, has
+// no install hook, so its entry was removed on the same rule as sharp's.
+const ALLOWED = {};
 
 function findPackagesWithScripts(root, depth = 0, found = []) {
   if (depth > 4 || !existsSync(root)) return found;
