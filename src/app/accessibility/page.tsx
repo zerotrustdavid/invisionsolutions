@@ -61,7 +61,7 @@ export default function AccessibilityPage() {
           . Say which page and what happened.
         </p>
 
-        <p className="t-label mt-14">Last checked 8 December 2026.</p>
+        <p className="t-label mt-14">Last checked 9 December 2026.</p>
       </Section>
     </>
   );
