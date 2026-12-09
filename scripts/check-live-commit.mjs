@@ -17,16 +17,19 @@
  *   --check       (default) self-test, then compare, retrying for a while so a
  *                 build still in progress after a merge is not reported as a
  *                 regression.
- *   --probe       self-test, then one read of the live site. Fails only if the
- *                 site cannot be read at all (blocked, challenged, no answer).
+ *   --probe       self-test, then reads of the live site until one gets an
+ *                 answer (default 6 x 30s). Fails only if none does (blocked,
+ *                 challenged, no answer).
  *                 Used on pull requests, where a mismatch with `main` is normal.
  *   --self-test   the self-test alone.
  *
  * Environment:
  *   EXPECT_COMMIT  compare with this commit instead of the tip of `main`.
  *                  Entering a wrong one is how the failure is shown on purpose.
- *   ATTEMPTS, INTERVAL_SECONDS  retry budget for --check (default 20 x 30s,
- *                  or one attempt when EXPECT_COMMIT is set).
+ *   ATTEMPTS, INTERVAL_SECONDS  retry budget for --check (default 20 x 30s).
+ *                  With EXPECT_COMMIT set, it still retries while the site
+ *                  cannot be read, but a commit read that differs fails at
+ *                  once, so the failure is the mismatch and not something else.
  *
  * Needs no token: the site and the repository are both public.
  */
@@ -98,7 +101,7 @@ function mainTip() {
  * Compares, retrying until they match or the budget runs out. The expected
  * commit is re-read on every attempt, so a merge landing mid-check is followed.
  */
-async function check(base, expected, { attempts, intervalMs }) {
+async function check(base, expected, { attempts, intervalMs, stopOnMismatch = false }) {
   let last;
   for (let i = 1; i <= attempts; i++) {
     const want = expected();
@@ -109,6 +112,9 @@ async function check(base, expected, { attempts, intervalMs }) {
     last = live.commit
       ? `The live site serves ${short(live.commit)} but the expected commit is ${short(want)}.`
       : `Could not read the live commit: ${live.reason}. Expected ${short(want)}.`;
+    // The site was read and reports another commit: when testing the failure
+    // on purpose there is nothing to wait for.
+    if (live.commit && stopOnMismatch) break;
     if (i < attempts) {
       console.log(`Attempt ${i} of ${attempts}: ${last} Trying again in ${intervalMs / 1000}s.`);
       await sleep(intervalMs);
@@ -134,8 +140,10 @@ async function selfTest() {
 
   // Changes the reported commit after the first request, to prove a retry
   // picks up a build that finishes while the check is waiting.
-  let served = 0;
-  const lateBuild = (req, res) => json(served++ === 0 ? B : A)(req, res);
+  const lateBuild = () => {
+    let served = 0;
+    return (req, res) => json(served++ === 0 ? B : A)(req, res);
+  };
 
   const cases = [
     ["a matching commit passes", json(A), true, once],
@@ -158,7 +166,28 @@ async function selfTest() {
       false,
       once,
     ],
-    ["a build that finishes during the retry passes", lateBuild, true, { attempts: 2, intervalMs: 10 }],
+    ["a build that finishes during the retry passes", lateBuild(), true, { attempts: 2, intervalMs: 10 }],
+    [
+      "with stopOnMismatch, a mismatch fails without waiting for a later build",
+      lateBuild(),
+      false,
+      { attempts: 2, intervalMs: 10, stopOnMismatch: true },
+    ],
+    [
+      "with stopOnMismatch, a challenge is still retried",
+      (() => {
+        let n = 0;
+        return (req, res) => {
+          if (n++ === 0) {
+            res.writeHead(403, { "content-type": "text/html", "cf-mitigated": "challenge" });
+            return res.end();
+          }
+          json(A)(req, res);
+        };
+      })(),
+      true,
+      { attempts: 3, intervalMs: 10, stopOnMismatch: true },
+    ],
   ];
 
   const wrong = [];
@@ -197,7 +226,17 @@ await selfTest();
 if (mode === "self-test") process.exit(0);
 
 if (mode === "probe") {
-  const live = await readLive(SITE);
+  // Cloudflare has challenged the first requests from a fresh runner and then
+  // let later ones through, so one refused read is not yet an answer.
+  const attempts = Number(process.env.ATTEMPTS) || 6;
+  const intervalMs = (Number(process.env.INTERVAL_SECONDS) || 30) * 1000;
+  let live;
+  for (let i = 1; i <= attempts; i++) {
+    live = await readLive(SITE);
+    if (live.commit || live.status === 404 || i === attempts) break;
+    console.log(`Attempt ${i} of ${attempts}: ${live.reason}. Trying again in ${intervalMs / 1000}s.`);
+    await sleep(intervalMs);
+  }
   if (live.commit) {
     report(true, `${SITE} is readable from here and reports ${short(live.commit)}.`);
   } else if (live.status === 404) {
@@ -210,11 +249,14 @@ if (mode === "probe") {
   if (pinned && !SHA.test(pinned)) {
     report(false, `EXPECT_COMMIT must be a full 40-character commit, not ${JSON.stringify(pinned)}.`);
   } else {
-    // A commit entered by hand is a test of the failure, so it fails at once.
-    const attempts = Number(process.env.ATTEMPTS) || (pinned ? 1 : 20);
+    const attempts = Number(process.env.ATTEMPTS) || 20;
     const intervalMs = (Number(process.env.INTERVAL_SECONDS) || 30) * 1000;
     if (pinned) console.log(`Comparing with ${short(pinned)}, entered by hand, not the tip of main.`);
-    const { ok, message } = await check(SITE, pinned ? () => pinned : mainTip, { attempts, intervalMs });
+    const { ok, message } = await check(SITE, pinned ? () => pinned : mainTip, {
+      attempts,
+      intervalMs,
+      stopOnMismatch: Boolean(pinned),
+    });
     report(ok, message);
   }
 } else {
