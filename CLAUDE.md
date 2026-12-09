@@ -32,6 +32,11 @@ that only after Resend has returned an id. A form that said "sent" while nothing
 arrived is the failure this project has already had, so do not weaken either end
 of that, and do not treat a bare HTTP 200 as success.
 
+Once a change to the forms or their mail is live, send one test submission from
+each of `/contact`, `/enquiries` and `/testimonials` and see each arrive; the
+`Forms change` check flags such pull requests. Changes made outside this
+repository count too: the mail variables in Vercel, Resend, and DNS.
+
 **A Vercel Redeploy of an older deployment takes the live domain.** It rebuilds
 that deployment's old commit and promotes it, however far behind `main` it is.
 This has put stale code live twice. To put a build live, promote the deployment

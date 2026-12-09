@@ -1,0 +1,40 @@
+name: Forms change
+
+# A pull request that touches the forms or their mail must be followed, once it
+# is live, by one test submission from each form that is seen arriving: issue
+# #53. A form that said "sent" while nothing arrived is a failure this project
+# has already had, and no check here can see the inbox.
+#
+# This only says so, on the pull request where it matters. It always passes and
+# is not a required check.
+#
+# Changes outside this repository count too and are not seen here: the mail
+# variables in Vercel, the Resend domain or key, and DNS for the domain.
+on:
+  pull_request:
+    paths:
+      - "src/components/enquiry-form.tsx"
+      - "src/app/api/enquiry/**"
+      - "src/lib/enquiry.ts"
+      - "src/lib/mailboxes.ts"
+      - "src/app/contact/**"
+      - "src/app/enquiries/**"
+      - "src/app/testimonials/**"
+      # The CSP's connect-src and form-action decide whether a form can post.
+      - "next.config.ts"
+      # Itself, so a change to this file shows it running.
+      - ".github/workflows/forms-change.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  notice:
+    name: Live form test needed after deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say what is needed
+        run: |
+          msg="This touches the forms or their mail. Once it is live, send one test submission from each of /contact, /enquiries and /testimonials, see each arrive, and record the date, form and result (issue #53)."
+          echo "::warning title=Live form test needed after deploy::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
