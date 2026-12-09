@@ -1,0 +1,68 @@
+name: Live commit
+
+# Does the live site serve the tip of `main`? Issue #50.
+#
+# Twice the live domain was moved onto a Vercel redeploy of an older build while
+# `main` was correct, and nothing said so until someone looked. This reads the
+# commit the live site reports at /version.json and fails the run if it is not
+# the tip of `main`. See scripts/check-live-commit.mjs for what counts as a pass.
+#
+# Three ways it runs:
+#   deployment_status  after Vercel reports a production deploy to GitHub.
+#   schedule           hourly, because a redeploy started from the Vercel
+#                      dashboard may not report to GitHub at all.
+#   workflow_dispatch  by hand. Entering any other commit in `expect_commit`
+#                      makes it fail on purpose, which is how to see that a
+#                      failure is visible before relying on a pass.
+# On a pull request that touches it, it runs the self-test and one read of the
+# live site, to show that GitHub's runners can read the site through Cloudflare.
+on:
+  deployment_status:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      expect_commit:
+        description: "Leave empty to compare with the tip of main. Enter any other full commit to see the check fail."
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/live-commit.yml"
+      - "scripts/check-live-commit.mjs"
+      - "src/app/version.json/**"
+
+# Read-only, and no secrets: the site and the repository are both public.
+permissions:
+  contents: read
+
+concurrency:
+  group: live-commit-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  live-commit:
+    name: Live site serves main
+    # Vercel reports preview deploys too; only production is compared with main.
+    # String comparison in Actions expressions ignores case.
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       startsWith(github.event.deployment.environment, 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Inputs go through the environment, never into the shell line itself.
+      - name: Compare the live commit with main
+        env:
+          EXPECT_COMMIT: ${{ inputs.expect_commit }}
+          MODE: ${{ github.event_name == 'pull_request' && 'probe' || 'check' }}
+        run: node scripts/check-live-commit.mjs "--${MODE}"
