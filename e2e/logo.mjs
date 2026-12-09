@@ -50,7 +50,7 @@ console.log("\nicons: corner pixels (must be opaque brand ink, so no platform sh
 {
   const p = await b.newPage();
   await p.goto(base + "/");
-  for (const path of ["/icon", "/apple-icon"]) {
+  for (const path of ["/icon", "/apple-icon", "/icon-192.png", "/icon-512.png"]) {
     const res = await p.evaluate(async (u) => {
       const bm = await createImageBitmap(await (await fetch(u)).blob());
       const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
@@ -62,5 +62,50 @@ console.log("\nicons: corner pixels (must be opaque brand ink, so no platform sh
     ok(res.c.every((v) => v === "15,27,45,255"), `${path} corners are opaque ink (${res.c[0]})`);
   }
 }
+
+// ---- Web manifest (issue #58): Android's home-screen name and icons -------------
+console.log("\nweb manifest");
+{
+  const p = await b.newPage();
+  await p.goto(base + "/", { waitUntil: "networkidle" });
+  const href = await p.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href"));
+  ok(href === "/manifest.webmanifest", `the home page links the manifest (${href})`);
+  const res = await p.request.get(base + "/manifest.webmanifest");
+  ok(res.ok() && /application\/manifest\+json/.test(res.headers()["content-type"] ?? ""), `the manifest is served as application/manifest+json (${res.headers()["content-type"]})`);
+  const m = await res.json();
+  ok(m.name === "Invision Solutions" && m.start_url === "/" && m.display === "browser", `name, start URL and display ("${m.name}", ${m.start_url}, ${m.display})`);
+  // Light only: both colours are the paper, as themeColor in layout.tsx.
+  ok(m.theme_color?.toLowerCase() === "#f6f8fb" && m.background_color?.toLowerCase() === "#f6f8fb", `theme and background are the light paper (${m.theme_color}, ${m.background_color})`);
+  for (const px of [192, 512]) {
+    for (const purpose of ["any", "maskable"]) {
+      ok(m.icons.some((i) => i.sizes === `${px}x${px}` && i.type === "image/png" && i.purpose === purpose && i.src === `/icon-${px}.png`), `a ${px}px ${purpose} icon is listed`);
+    }
+  }
+  // Chromium's own reading of the manifest: no parse errors.
+  const cdp = await p.context().newCDPSession(p);
+  const app = await cdp.send("Page.getAppManifest");
+  ok(app.errors.length === 0, `Chromium reads the manifest without errors (${app.errors.map((e) => e.message).join("; ") || "none"})`);
+  // Maskable: Android keeps only a central circle of 80% diameter. Everything that
+  // is not the ink tile (the letter and the dot) must sit inside it.
+  for (const px of [192, 512]) {
+    const r = await p.evaluate(async (u) => {
+      const bm = await createImageBitmap(await (await fetch(u)).blob());
+      const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+      const x = c.getContext("2d"); x.drawImage(bm, 0, 0);
+      const d = x.getImageData(0, 0, bm.width, bm.height).data;
+      const half = bm.width / 2; let far = 0;
+      for (let y = 0; y < bm.height; y++) for (let xx = 0; xx < bm.width; xx++) {
+        const i = (y * bm.width + xx) * 4;
+        const ink = Math.abs(d[i] - 15) + Math.abs(d[i + 1] - 27) + Math.abs(d[i + 2] - 45) < 24;
+        if (!ink) far = Math.max(far, Math.hypot(xx + 0.5 - half, y + 0.5 - half) / bm.width);
+      }
+      return { w: bm.width, far };
+    }, `/icon-${px}.png`);
+    ok(r.w === px, `/icon-${px}.png is ${px}px (${r.w})`);
+    ok(r.far > 0.1 && r.far <= 0.4, `/icon-${px}.png: the letter and dot sit inside the maskable safe zone (furthest at ${(r.far * 100).toFixed(1)}% of the width from the centre, limit 40%)`);
+  }
+  await p.close();
+}
+
 await b.close();
 finish("logo matches the brand spec and the site stays light under a dark system");

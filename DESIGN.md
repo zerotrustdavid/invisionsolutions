@@ -95,8 +95,13 @@ fault it exists for.
 **Icons.** The favicon and home-screen icon are the first letter, a serif i with its
 blue dot, in paper on an ink square. The square is full-bleed and opaque, with no
 rounded corners and no transparency, because a platform that crops icons or fills
-transparency with white (LinkedIn does) would otherwise show white corners. The
-logo spec checks the corner pixels of both icons. A known weakness: an i on a tile also looks like the generic
+transparency with white (LinkedIn does) would otherwise show white corners. All
+of them (32px favicon, 180px Apple icon, and the 192px and 512px Android icons
+listed in the web manifest) are drawn by one function, `src/lib/icon-tile.tsx`.
+The Android icons double as maskable icons: the letter and dot stay inside the
+central 80% circle that Android keeps. The manifest's colours are the light
+paper. The logo spec checks the corner pixels of every icon, the safe zone and
+the manifest. A known weakness: an i on a tile also looks like the generic
 "information" icon, so the icon leans on the dot colour and the serif letterform to
 set it apart. There is no public page of brand files, and none should be added
 without being asked.
