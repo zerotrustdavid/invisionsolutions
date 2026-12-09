@@ -75,7 +75,7 @@ export default function RootLayout({
         <a
           href="#main"
           data-skip-link
-          className="sr-only z-[60] rounded-[3px] bg-ink px-4 py-3 font-sans text-sm font-medium text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-[60] rounded-[3px] border border-ink bg-ink px-4 py-3 font-sans text-sm font-medium text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-3"
         >
           Skip to content
         </a>

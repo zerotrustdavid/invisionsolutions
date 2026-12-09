@@ -120,5 +120,42 @@ for (const path of ["/", "/enquiries", "/payreckon", "/contact", "/testimonials"
   await page.close();
 }
 
+// ---- The skip link -----------------------------------------------------------
+// It is visually hidden until focused, so the button pass above never sees it.
+// Focus it the way a keyboard user does (the first Tab), then measure it.
+console.log("\nskip link");
+{
+  const page = await darkened("/");
+  await page.addScriptTag({ content: HELPERS });
+  await page.keyboard.press("Tab");
+  const s = await page.evaluate(() => {
+    const e = document.activeElement;
+    const st = getComputedStyle(e);
+    const r = e.getBoundingClientRect();
+    const outline = parseFloat(st.outlineWidth) > 0 && st.outlineStyle !== "none" ? window.__rgb(st.outlineColor) : null;
+    return {
+      isSkip: e.hasAttribute("data-skip-link"),
+      text: e.textContent.trim(),
+      shown: r.width > 1 && r.height > 1 && r.top >= 0 && r.left >= 0,
+      // Tailwind's not-sr-only resets padding to 0, so padding has to be set again on focus.
+      padding: [st.paddingTop, st.paddingLeft].map(parseFloat),
+      fill: window.__rgb(window.__bgOf(e)),
+      label: window.__rgb(st.color),
+      border: parseFloat(st.borderTopWidth) > 0 && st.borderTopStyle !== "none" ? window.__rgb(st.borderTopColor) : null,
+      outline,
+      page: window.__rgb(window.__bgOf(e.parentElement)),
+    };
+  });
+  ok(s.isSkip && s.text === "Skip to content", `the first Tab focuses the skip link ("${s.text}")`);
+  ok(s.shown, "the focused skip link is on screen");
+  ok(s.padding[0] >= 8 && s.padding[1] >= 12, `the focused skip link has its padding (${s.padding[0]}px by ${s.padding[1]}px)`);
+  const label = contrast(s.label, s.fill);
+  ok(label >= 4.5, `skip link text at ${label}:1 against its background`);
+  const edges = [contrast(s.fill, s.page), s.border ? contrast(s.border, s.page) : 0, s.outline ? contrast(s.outline, s.page) : 0];
+  const edge = Math.max(...edges);
+  ok(edge >= 3, `skip link edge at ${edge}:1 against the page (fill ${edges[0]}, border ${s.border ? edges[1] : "none"}, outline ${s.outline ? edges[2] : "none"})`);
+  await page.close();
+}
+
 await b.close();
-finish("the logo and buttons stay visible under Dark Reader");
+finish("the logo, buttons and skip link stay visible under Dark Reader");
