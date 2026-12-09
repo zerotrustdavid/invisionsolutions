@@ -61,6 +61,15 @@ broken key hide behind a working one and is how `/contact` failed in August.
 The CSP `connect-src` is `'self'` because the forms post to the site's own
 route. Adding an origin widens where injected script could send data.
 
+**Turnstile is switched on by one build-time value.** `TURNSTILE_SITE_KEY`
+(public) is compiled into the forms, the enquiry route, the CSP and the legal
+pages together, so they cannot disagree. `TURNSTILE_SECRET_KEY` is server-only
+and read at run time. Set the secret first, then the site key, then redeploy:
+with the site key on and the secret missing, every form submission is refused
+(honestly, with a logged reason). Leave the widget's pre-clearance cookie off;
+`/cookies` says it is not used. Removing the site key and redeploying turns it
+all off again.
+
 `npm run test:enquiry` tests the rules that decide what may reach the inbox.
 Run it after touching `src/lib/enquiry.ts`.
 

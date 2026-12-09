@@ -24,9 +24,23 @@ import type { NextConfig } from "next";
  */
 const isDev = process.env.NODE_ENV === "development";
 
+/**
+ * Cloudflare Turnstile (src/lib/turnstile.ts) is off unless TURNSTILE_SITE_KEY
+ * is set at build time. The value is compiled in through `env` below, so the
+ * pages, the enquiry route and this CSP all see the same key from one build.
+ * A malformed key fails the build rather than shipping a broken form.
+ */
+const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY ?? "").trim();
+if (turnstileSiteKey && !/^[0-9A-Za-z_-]{10,100}$/.test(turnstileSiteKey)) {
+  throw new Error("TURNSTILE_SITE_KEY is set but does not look like a Turnstile site key.");
+}
+// Cloudflare's documented CSP for the widget: its script and its iframe.
+// connect-src stays 'self'; that is needed only for pre-clearance, which is not used.
+const turnstile = turnstileSiteKey ? " https://challenges.cloudflare.com" : "";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${turnstile}`,
   // Tailwind and next/font both inject inline style attributes.
   "style-src 'self' 'unsafe-inline'",
   // next/font self-hosts, so no external font origin is needed.
@@ -34,6 +48,7 @@ const csp = [
   // data: covers the build-time generated icon and Open Graph card.
   "img-src 'self' data: blob:",
   "connect-src 'self'",
+  `frame-src 'self'${turnstile}`,
   // The forms submit via fetch; this covers the no-JS native fallback.
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -64,6 +79,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Removes the X-Powered-By: Next.js response header.
   poweredByHeader: false,
+
+  // Compiled into server and browser code alike. Public by design: a site key
+  // is shown in every page that renders the widget. The secret is never here.
+  env: { TURNSTILE_SITE_KEY: turnstileSiteKey },
 
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

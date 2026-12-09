@@ -10,6 +10,9 @@ name: Browser checks
 #                published addresses and statutory details, keyboard use.
 #   audit        axe, overflow at six widths, headings, a real 404, and no
 #                cookie, device storage or request to another origin.
+#   turnstile    the forms' Cloudflare check: absent from a build without a
+#                site key (first job), working with Cloudflare's published test
+#                keys (second job).
 #
 # Each runs as its own step, so one failing does not hide the others.
 #
@@ -82,5 +85,55 @@ jobs:
         run: node e2e/behave.mjs "http://localhost:$PORT"
 
       - name: Audit
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: node e2e/audit.mjs "http://localhost:$PORT"
+
+      - name: Turnstile absent
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: E2E_TURNSTILE=off node e2e/turnstile.mjs "http://localhost:$PORT"
+
+  turnstile:
+    name: Browser checks with Turnstile (Cloudflare test keys)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_CHROME_CHANNEL: chrome
+      PORT: "3210"
+      # Cloudflare's published dummy keys, not secrets: this site key always
+      # passes and this secret accepts its dummy token. A production secret
+      # rejects that token, so these can never let a real submission through.
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      - name: Install the site
+        run: npm ci --ignore-scripts
+
+      - name: Install the checks
+        run: npm ci --ignore-scripts --prefix e2e
+
+      - name: Build with Turnstile on
+        run: npm run build
+
+      - name: Start the production build
+        id: serve
+        run: e2e/serve.sh "$PORT"
+
+      - name: Turnstile
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: E2E_TURNSTILE=on node e2e/turnstile.mjs "http://localhost:$PORT"
+
+      - name: Audit with Turnstile on
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: node e2e/audit.mjs "http://localhost:$PORT"

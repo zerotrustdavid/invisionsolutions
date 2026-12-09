@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { Section, PageHead } from "@/components/ui";
 import { ADMIN_ADDRESS } from "@/lib/mailboxes";
 import { COMPANY, REGISTERED_OFFICE_LINE } from "@/lib/company";
+import { TURNSTILE_ON } from "@/lib/turnstile";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy notice",
@@ -77,6 +78,13 @@ export default function PrivacyPage() {
             To keep the records the law requires if we work together, such as
             those needed for tax. That is a legal obligation.
           </li>
+          {TURNSTILE_ON && (
+            <li>
+              To keep the forms free of automated abuse, through Cloudflare
+              Turnstile (below). That is my legitimate interest in protecting
+              this site and my inbox.
+            </li>
+          )}
         </ul>
         <p className={`${PROSE} mt-4`}>
           I do not sell personal data, I do not use it for marketing, and I do
@@ -109,6 +117,18 @@ export default function PrivacyPage() {
             <strong className="font-medium text-ink">Cloudflare</strong>, which
             carries traffic to this site and protects it from attacks, and so
             sees the same technical details of each request.
+            {TURNSTILE_ON && (
+              <>
+                {" "}On the three pages with a form, Cloudflare also runs
+                Turnstile, a check that whoever sends the form is not a bot. It
+                runs small tests in your browser and sends Cloudflare technical
+                signals about the browser. Cloudflare states that Turnstile does
+                not access, store or send what you type into the form. Its{" "}
+                <a href="https://www.cloudflare.com/turnstile-privacy-policy/" className="link">
+                Turnstile Privacy Addendum
+              </a> says more.
+              </>
+            )}
           </li>
         </ul>
         <p className={`${PROSE} mt-4`}>
@@ -139,6 +159,8 @@ export default function PrivacyPage() {
             cookie policy
           </Link>{" "}
           covers the one exception: a security cookie that Cloudflare may set.
+          {TURNSTILE_ON &&
+            " The pages with a form also load Cloudflare's Turnstile check, described above and in the cookie policy."}
         </p>
 
         <h2 className={HEADING}>Your rights</h2>
@@ -172,7 +194,7 @@ export default function PrivacyPage() {
           the date below.
         </p>
 
-        <p className="t-label mt-14">Last updated 8 December 2026.</p>
+        <p className="t-label mt-14">Last updated {TURNSTILE_ON ? "9" : "8"} December 2026.</p>
       </Section>
     </>
   );

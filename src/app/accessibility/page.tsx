@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { Section, PageHead } from "@/components/ui";
 import { ADMIN_ADDRESS } from "@/lib/mailboxes";
+import { TURNSTILE_ON } from "@/lib/turnstile";
 
 export const metadata: Metadata = pageMetadata({
   title: "Accessibility",
@@ -48,7 +49,9 @@ export default function AccessibilityPage() {
 
         <h2 className={HEADING}>Known limitations</h2>
         <p className={`${PROSE} mt-4`}>
-          None that I know of. This site has not been audited by a third party.
+          {TURNSTILE_ON
+            ? "One part is not mine: the check on the forms that the sender is not a bot is Cloudflare Turnstile, which Cloudflare states meets WCAG 2.2 AA. I cannot change it, so if it stops you sending a form, email me instead. Otherwise none that I know of. This site has not been audited by a third party."
+            : "None that I know of. This site has not been audited by a third party."}
         </p>
 
         <h2 className={HEADING}>Tell me about a problem</h2>
