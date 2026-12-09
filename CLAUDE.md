@@ -94,5 +94,5 @@ change. They are published claims, not design material.
 
 ## Conventions
 
-- No `Co-Authored-By` trailer and no "Generated with Claude Code" anywhere in this repository, including pull request bodies. A PR body must be updated immediately after creation, because the footer is appended server-side on create.
+- No `Co-Authored-By` trailer and no "Generated with Claude Code" anywhere in this repository, including pull request bodies. The server appends that footer to a PR body when it is created and again whenever it is edited through the API, so an edit does not remove it: write the body once, and the owner deletes the footer by hand.
 - British English. No em dashes. No invented clients, testimonials or figures.
