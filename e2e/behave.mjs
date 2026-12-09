@@ -119,6 +119,7 @@ for (const [path, addr, wantIcon] of [
 // Every address anywhere in a page is one the site publishes, and every page
 // shows the statutory details. The count of other addresses is reported, not the
 // addresses themselves, so a leak is not repeated in a public CI log.
+const SOCIAL = ["https://www.linkedin.com/company/invisionsolutionsltd/", "https://github.com/zerotrustdavid"];
 for (const path of PAGES) {
   const p = await (await b.newContext()).newPage();
   await p.goto(base + path, { waitUntil: "networkidle" });
@@ -130,7 +131,11 @@ for (const path of PAGES) {
     const foot = document.querySelector("footer");
     const links = [...foot.querySelectorAll('a[href^="mailto:"]')].map((a) => ({ href: a.getAttribute("href"), name: a.textContent.trim(), icon: a.querySelector("svg")?.getAttribute("aria-hidden") }));
     const legal = [...foot.querySelectorAll('nav[aria-label="Legal"] a')].map((a) => a.getAttribute("href"));
-    return { text: foot.innerText, links, legal };
+    const social = [...foot.querySelectorAll('a[target="_blank"]')].map((a) => a.getAttribute("href"));
+    const org = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((s) => { try { const j = JSON.parse(s.textContent); return j["@graph"] ?? [j]; } catch { return []; } })
+      .find((n) => String(n["@id"] ?? "").endsWith("#organisation"));
+    return { text: foot.innerText, links, legal, social, sameAs: org?.sameAs ?? null };
   });
   ok(/Invision Solutions Ltd/.test(f.text) && /company number 16056944/.test(f.text) && /England and Wales/.test(f.text), `${path}: footer has name, number and where registered`);
   ok(/Registered office:\s*The Filaments\s*Gore Street\s*Salford\s*M3 5FP\s*England/.test(f.text), `${path}: footer has the registered office`);
@@ -139,6 +144,10 @@ for (const path of PAGES) {
     ok(l && l.name === addr && l.icon === "true", `${path}: footer links ${addr} with a hidden envelope icon`);
   }
   ok(JSON.stringify(f.legal) === JSON.stringify(["/privacy", "/terms", "/cookies", "/accessibility"]), `${path}: footer links all four legal pages`);
+  // Only profiles that exist. The Instagram account was closed in December 2026;
+  // a link to a dead handle can be claimed by anyone who registers it.
+  ok(JSON.stringify(f.social) === JSON.stringify(SOCIAL), `${path}: footer social links are LinkedIn and GitHub only (${f.social.length})`);
+  if (path === "/" || f.sameAs !== null) ok(JSON.stringify(f.sameAs) === JSON.stringify(SOCIAL), `${path}: structured data sameAs lists the same profiles`);
 }
 
 // Addresses must never break mid-word in the footer at tablet and desktop widths.
