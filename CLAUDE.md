@@ -20,7 +20,7 @@ repository, not this one.
 **This repository is public.** Nothing about which security controls are or are
 not in force goes in here.
 
-## Two things that will break the live site
+## Three things that will break the live site
 
 **A `NEXT_PUBLIC_` change needs a redeploy.** These values are compiled into the
 bundle at build time, so changing one in Vercel and reloading shows the old
@@ -31,6 +31,13 @@ success only when `/api/enquiry` answers `{ "ok": true }`, and the route answers
 that only after Resend has returned an id. A form that said "sent" while nothing
 arrived is the failure this project has already had, so do not weaken either end
 of that, and do not treat a bare HTTP 200 as success.
+
+**A Vercel Redeploy of an older deployment takes the live domain.** It rebuilds
+that deployment's old commit and promotes it, however far behind `main` it is.
+This has put stale code live twice. To put a build live, promote the deployment
+of the commit you want. `/version.json` reports the commit the live site was
+built from, and the `Live commit` workflow fails when it is not the tip of
+`main`; a red run there means production has gone backwards.
 
 ## Load-bearing configuration
 
