@@ -46,6 +46,23 @@ route. Adding an origin widens where injected script could send data.
 `npm run test:enquiry` tests the rules that decide what may reach the inbox.
 Run it after touching `src/lib/enquiry.ts`.
 
+## Addresses, company details and legal pages
+
+Every email address the site shows comes from `src/lib/mailboxes.ts`, each with
+one job. Form mail is delivered to `FORM_DELIVERY_ADDRESS`, which is deliberately
+not the published address: it is the mailbox delivery was proven to reach. Do not
+point the forms anywhere new until a live submission has been seen arriving there.
+
+The company's statutory details (name, number, where registered, registered
+office) come from `src/lib/company.ts`. UK law requires them on the site. The
+registered office there must match Companies House exactly; change it only after
+the change is filed.
+
+`/privacy`, `/terms`, `/cookies` and `/accessibility` make statements of fact
+about the site: no cookies of its own, no analytics, no third-party embeds, who
+processes form data. Adding a script, an embed, a cookie, a font host or a new
+processor makes them false. Update them in the same change, and say so in the PR.
+
 ## Design
 
 `DESIGN.md` records the design system and the reasons for it. Read it before

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { LogoLockup } from "./logo";
 import { SocialLinks } from "./social-icons";
 import { WIDTH, EmailLink } from "./ui";
+import { COMPANY } from "@/lib/company";
+import { INFO_ADDRESS } from "@/lib/mailboxes";
 
 const SITE_LINKS = [
   { href: "/services", label: "Services" },
@@ -16,6 +18,13 @@ const CONTACT_LINKS = [
   { href: "/enquiries", label: "Enquiries" },
 ];
 
+const LEGAL_LINKS = [
+  { href: "/privacy", label: "Privacy notice" },
+  { href: "/terms", label: "Terms" },
+  { href: "/cookies", label: "Cookies" },
+  { href: "/accessibility", label: "Accessibility" },
+];
+
 const linkClass =
   "font-sans text-[0.9375rem] text-slate transition-colors hover:text-ink";
 
@@ -25,7 +34,7 @@ function Footer() {
   return (
     <footer className="border-t border-line">
       <div className={`${WIDTH} py-16`}>
-        <div className="grid gap-12 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+        <div className="grid gap-12 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1.1fr)] xl:gap-x-10">
           <div className="max-w-sm">
             <LogoLockup className="h-7" />
             <p className="t-small mt-5">
@@ -57,22 +66,36 @@ function Footer() {
           <div className="flex flex-col gap-3">
             <p className="t-label">Company</p>
             <p className="t-small">
-              Invision Solutions Ltd
+              {COMPANY.legalName}
               <br />
-              Company No. 16056944
-              <br />
-              England &amp; Wales
+              Registered in {COMPANY.registeredIn}, company number {COMPANY.number}
             </p>
+            <address className="t-small not-italic">
+              <span className="block">Registered office:</span>
+              {COMPANY.registeredOffice.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </address>
+            <EmailLink
+              address={INFO_ADDRESS}
+              className="self-start font-sans text-[0.9375rem]"
+            />
           </div>
         </div>
 
         <div className="mt-14 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="t-label">
-            © {year} Invision Solutions Ltd. All rights reserved.
+            © {year} {COMPANY.legalName}. All rights reserved.
           </p>
-          <Link href="/privacy" className={linkClass}>
-            Privacy
-          </Link>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+            {LEGAL_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className={linkClass}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>

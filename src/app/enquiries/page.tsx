@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { Section, PageHead, EmailLink } from "@/components/ui";
+import { BILLING_ADDRESS, INFO_ADDRESS } from "@/lib/mailboxes";
 import { EnquiryForm, type Field } from "@/components/enquiry-form";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,10 +23,17 @@ export default function EnquiriesPage() {
     <>
       <PageHead
         title="Send an enquiry."
-        lede="Sales, pricing, invoicing, contracts, support on live work or an introduction: it all comes to the same place, and it comes to me directly."
+        lede="Pricing, contracts, support on live work, an introduction or a general question: it comes to me directly."
       >
         <p className="t-small mt-8">
-          <EmailLink />
+          <EmailLink address={INFO_ADDRESS} />
+        </p>
+        <p className="t-small mt-3">
+          For an invoice or a payment, email{" "}
+          <a href={`mailto:${BILLING_ADDRESS}`} className="link">
+            {BILLING_ADDRESS}
+          </a>
+          .
         </p>
       </PageHead>
 
@@ -34,7 +42,7 @@ export default function EnquiriesPage() {
           <EnquiryForm
             kind="enquiry"
             fields={FIELDS}
-            submitLabel="Send"
+            submitLabel="Send enquiry"
             successBody="Thanks. Your message is on its way to me."
           />
         </div>
