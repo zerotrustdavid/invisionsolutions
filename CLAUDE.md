@@ -44,6 +44,12 @@ of the commit you want. `/version.json` reports the commit the live site was
 built from, and the `Live commit` workflow fails when it is not the tip of
 `main`; a red run there means production has gone backwards.
 
+**`security.txt` expires if production goes too long without a deploy.** Its
+`Expires` is set at build time, 300 days ahead. The same workflow fails when
+fewer than 90 days remain. The fix is a fresh production build of the tip of
+`main` (Redeploy on the current production deployment, once `Live commit` shows
+it is the tip), which refreshes the date.
+
 ## Load-bearing configuration
 
 `src/app/api/enquiry/route.ts` is the one place the mail environment is read

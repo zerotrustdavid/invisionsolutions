@@ -16,6 +16,11 @@ name: Live commit
 #                      failure is visible before relying on a pass.
 # On a pull request that touches it, it runs the self-test and one read of the
 # live site, to show that GitHub's runners can read the site through Cloudflare.
+#
+# A second step reads the live /.well-known/security.txt and fails when fewer
+# than 90 days remain before its Expires, about seven months after the last
+# deploy (issue #61). See scripts/check-security-txt.mjs. A failure there means:
+# redeploy production, which refreshes the date.
 on:
   deployment_status:
   schedule:
@@ -26,11 +31,17 @@ on:
         description: "Leave empty to compare with the tip of main. Enter any other full commit to see the check fail."
         required: false
         default: ""
+      security_txt_now:
+        description: "Leave empty. Enter a date such as 2027-08-01 to judge security.txt as if it were that day, to see the expiry check fail."
+        required: false
+        default: ""
   pull_request:
     paths:
       - ".github/workflows/live-commit.yml"
       - "scripts/check-live-commit.mjs"
       - "src/app/version.json/**"
+      - "scripts/check-security-txt.mjs"
+      - "src/app/.well-known/**"
 
 # Read-only, and no secrets: the site and the repository are both public.
 permissions:
@@ -66,3 +77,10 @@ jobs:
           EXPECT_COMMIT: ${{ inputs.expect_commit }}
           MODE: ${{ github.event_name == 'pull_request' && 'probe' || 'check' }}
         run: node scripts/check-live-commit.mjs "--${MODE}"
+
+      # Runs even when the step above fails, so one problem never hides the other.
+      - name: Check security.txt is valid and not near expiry
+        if: ${{ !cancelled() }}
+        env:
+          NOW: ${{ inputs.security_txt_now }}
+        run: node scripts/check-security-txt.mjs --check
