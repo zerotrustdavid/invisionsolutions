@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PUBLIC_CONTACT_ADDRESS } from "@/lib/mailboxes";
 import type { FormKind } from "@/lib/enquiry";
+import { TURNSTILE_ON } from "@/lib/turnstile";
+import { TurnstileWidget, type TurnstileHandle } from "./turnstile-widget";
 
 export type Field = {
   name: string;
@@ -27,14 +29,31 @@ type Status = "idle" | "submitting" | "success" | "error";
  *   unavailable   - the server accepted it but could not send it, or is not
  *                   configured. Nothing was sent. Mine to fix.
  *   unreachable   - the request never arrived: offline, or something blocking it.
+ *
+ * Three more exist only when the site is built with Turnstile on:
+ *
+ *   challenge          - Cloudflare did not confirm the check. Try again.
+ *   challenge_pending  - the check has not finished yet. Nothing was sent.
+ *   challenge_blocked  - the check could not load at all (often a blocker).
  */
-type Failure = "invalid" | "rate_limited" | "unavailable" | "unreachable";
+type Failure =
+  | "invalid"
+  | "rate_limited"
+  | "unavailable"
+  | "unreachable"
+  | "challenge"
+  | "challenge_pending"
+  | "challenge_blocked";
 
 const REASONS: Record<Failure, string> = {
   invalid: "Some of the details were not accepted. Please check them and try again.",
   rate_limited: "There have been several messages from this connection in a short time. Please wait a few minutes and try again.",
   unavailable: "The message could not be delivered, so nothing was sent.",
   unreachable: "The request did not reach the site, so nothing was sent. Please check your connection and try again.",
+  challenge: "The check that you are not a bot did not pass, so nothing was sent. Please try again.",
+  challenge_pending: "The check that you are not a bot has not finished, so nothing was sent. Please wait a moment and try again.",
+  challenge_blocked:
+    "The check that you are not a bot could not load, so nothing was sent. Something in your browser may be blocking challenges.cloudflare.com.",
 };
 
 /**
@@ -89,6 +108,9 @@ function EnquiryForm({
   const [status, setStatus] = useState<Status>("idle");
   const [failure, setFailure] = useState<Failure | null>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [challengeBlocked, setChallengeBlocked] = useState(false);
 
   // The form, and the button that had focus, are replaced by the confirmation.
   // Move focus to it, so keyboard and screen reader users land on the outcome
@@ -99,6 +121,11 @@ function EnquiryForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (TURNSTILE_ON && !token) {
+      setFailure(challengeBlocked ? "challenge_blocked" : "challenge_pending");
+      setStatus("error");
+      return;
+    }
     setStatus("submitting");
     setFailure(null);
 
@@ -117,13 +144,20 @@ function EnquiryForm({
         headers: { "Content-Type": "application/json" },
         // The honeypot checkbox is omitted by browsers when unchecked, so it is
         // only present here if something ticked it.
-        body: JSON.stringify({ kind, fields: values, botcheck: data.get("botcheck") ? "1" : "" }),
+        body: JSON.stringify({
+          kind,
+          fields: values,
+          botcheck: data.get("botcheck") ? "1" : "",
+          ...(TURNSTILE_ON ? { turnstile: token } : {}),
+        }),
       });
-      const result: { ok?: boolean } = await response.json().catch(() => ({}));
+      const result: { ok?: boolean; error?: unknown } = await response.json().catch(() => ({}));
       outcome =
         response.ok && result.ok === true
           ? "sent"
-          : response.status === 400
+          : response.status === 403 && result.error === "challenge"
+            ? "challenge"
+            : response.status === 400
             ? "invalid"
             : response.status === 429
               ? "rate_limited"
@@ -132,6 +166,9 @@ function EnquiryForm({
       // fetch only rejects when the request never completed.
       outcome = "unreachable";
     }
+
+    // A Turnstile token is good for one submission only, whatever happened to it.
+    turnstile.current?.reset();
 
     if (outcome === "sent") {
       setStatus("success");
@@ -246,6 +283,10 @@ function EnquiryForm({
               diagnose it without asking anyone to open a browser console. */}
           {reason && <p className="mt-1.5 font-sans text-[0.8125rem] text-slate">{reason}</p>}
         </div>
+      )}
+
+      {TURNSTILE_ON && (
+        <TurnstileWidget ref={turnstile} onToken={setToken} onUnavailable={() => setChallengeBlocked(true)} />
       )}
 
       <button

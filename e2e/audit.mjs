@@ -1,7 +1,10 @@
 // Mechanical checks across every page, colour scheme and width: axe (WCAG 2.2 AA
 // and best practice), sideways scrolling, one h1, no invisible text, a real 404,
 // and nothing stored on the device and no request to another origin, because
-// /cookies and /privacy say there are none.
+// /cookies and /privacy say there are none. One origin is allowed, and only
+// where it is described: Cloudflare's Turnstile check, on a page that shows the
+// widget (a build with TURNSTILE_SITE_KEY). Storage is read in every frame,
+// Turnstile's included, because the cookie policy covers those too.
 // usage: node e2e/audit.mjs <baseUrl>
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -18,6 +21,9 @@ const browser = await launch();
 let problems = 0;
 const axeSeen = new Map();
 const origins = new Set();
+const TURNSTILE = "https://challenges.cloudflare.com";
+const turnstileFrom = new Set(); // routes that requested Turnstile's origin
+const widgetOn = new Set(); // routes that show the widget
 const cookies = new Set();
 const storage = new Set();
 
@@ -25,11 +31,18 @@ for (const scheme of SCHEMES) {
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: "reduce" });
     const page = await ctx.newPage();
-    page.on("request", (r) => origins.add(new URL(r.url()).origin));
+    let current = "";
+    page.on("request", (r) => {
+      const o = new URL(r.url()).origin;
+      origins.add(o);
+      if (o === TURNSTILE) turnstileFrom.add(current);
+    });
     const consoleErrors = [];
     page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
     for (const route of ROUTES) {
+      current = route;
       const resp = await page.goto(base + route, { waitUntil: "networkidle" });
+      if (await page.locator("[data-turnstile]").count()) widgetOn.add(route);
       const tag = `${scheme}/${width}px ${route}`;
 
       // 1. horizontal overflow: the page must not scroll sideways
@@ -58,16 +71,19 @@ for (const scheme of SCHEMES) {
         }
       }
       // 5. nothing stored on the device (PECR covers every kind of storage, not only cookies)
-      const st = await page.evaluate(async () => [
-        ...Object.keys(localStorage).map((k) => "localStorage:" + k),
-        ...Object.keys(sessionStorage).map((k) => "sessionStorage:" + k),
-        ...((await indexedDB.databases?.()) ?? []).map((d) => "indexedDB:" + d.name),
-      ]);
-      st.forEach((x) => storage.add(x));
+      for (const frame of page.frames()) {
+        const where = new URL(frame.url() || base).origin;
+        const st = await frame.evaluate(async () => [
+          ...Object.keys(localStorage).map((k) => "localStorage:" + k),
+          ...Object.keys(sessionStorage).map((k) => "sessionStorage:" + k),
+          ...((await indexedDB.databases?.()) ?? []).map((d) => "indexedDB:" + d.name),
+        ]).catch(() => []);
+        st.forEach((x) => storage.add(`${x} (${where})`));
+      }
       if (route === "/does-not-exist" && resp.status() !== 404) { problems++; console.log(`404 PAGE  ${tag}: status ${resp.status()}`); }
     }
     if (consoleErrors.length) console.log(`console errors at ${scheme}/${width}:`, [...new Set(consoleErrors)].slice(0, 3));
-    for (const c of await ctx.cookies()) cookies.add(c.name);
+    for (const c of await ctx.cookies()) cookies.add(`${c.name} (${c.domain})`);
     await ctx.close();
   }
 }
@@ -83,7 +99,9 @@ console.log(cookies.size ? [...cookies].join(", ") : "none");
 console.log("=== other storage on the device ===");
 console.log(storage.size ? [...storage].join(", ") : "none");
 const self = new URL(base).origin;
-const foreign = [...origins].filter((o) => o !== self && !o.startsWith("data:") && o !== "null");
+const foreign = [...origins].filter((o) => o !== self && o !== TURNSTILE && !o.startsWith("data:") && o !== "null");
+const misplaced = [...turnstileFrom].filter((r) => !widgetOn.has(r));
+if (misplaced.length) { problems++; console.log(`TURNSTILE LOADED WITHOUT A WIDGET on: ${misplaced.join(", ")}`); }
 if (foreign.length) { problems++; console.log(`THIRD-PARTY ORIGINS: ${foreign.join(", ")}`); }
 if (cookies.size) { problems++; console.log("COOKIES SET"); }
 if (storage.size) { problems++; console.log("STORAGE USED"); }

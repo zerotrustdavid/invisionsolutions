@@ -149,3 +149,55 @@ test("every form has a recipient, and every recipient is a published address", (
   for (const [kind, to] of Object.entries(FORM_RECIPIENTS))
     assert.ok(published.includes(to), `${kind} goes to ${to}, which the site does not publish`);
 });
+
+// Turnstile: the server-side decision, with Cloudflare's siteverify stubbed.
+// The live widget is exercised in CI with Cloudflare's published test keys
+// (e2e/turnstile.mjs); these cover every answer siteverify can give.
+import { verifyTurnstile } from "../src/lib/turnstile.ts";
+
+const answer = (status, body) => async (url, init) => {
+  answer.calls.push({ url, body: JSON.parse(init.body) });
+  return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+};
+answer.calls = [];
+
+test("turnstile: no token, or a malformed one, fails without asking Cloudflare", async () => {
+  answer.calls = [];
+  const stub = answer(200, { success: true });
+  for (const token of [undefined, null, "", 42, "x".repeat(2049)])
+    assert.equal((await verifyTurnstile(token, "s", undefined, stub)).verdict, "fail");
+  assert.equal(answer.calls.length, 0);
+});
+
+test("turnstile: Cloudflare's success passes, and the request carries secret, token and address", async () => {
+  answer.calls = [];
+  const r = await verifyTurnstile("tok", "sec", "203.0.113.9", answer(200, { success: true, "error-codes": [] }));
+  assert.equal(r.verdict, "pass");
+  assert.equal(answer.calls[0].url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+  assert.deepEqual(answer.calls[0].body, { secret: "sec", response: "tok", remoteip: "203.0.113.9" });
+});
+
+test("turnstile: no address means none is sent", async () => {
+  answer.calls = [];
+  await verifyTurnstile("tok", "sec", undefined, answer(200, { success: true }));
+  assert.deepEqual(answer.calls[0].body, { secret: "sec", response: "tok" });
+});
+
+test("turnstile: a rejected token is the visitor's fail, not an error", async () => {
+  for (const codes of [["invalid-input-response"], ["timeout-or-duplicate"], []])
+    assert.equal((await verifyTurnstile("tok", "s", undefined, answer(200, { success: false, "error-codes": codes }))).verdict, "fail");
+});
+
+test("turnstile: a bad secret, Cloudflare's own fault, or no answer is an error, never a pass", async () => {
+  for (const codes of [["invalid-input-secret"], ["missing-input-secret"], ["internal-error"]])
+    assert.equal((await verifyTurnstile("tok", "s", undefined, answer(200, { success: false, "error-codes": codes }))).verdict, "error");
+  assert.equal((await verifyTurnstile("tok", "s", undefined, answer(500, { success: true }))).verdict, "error");
+  assert.equal((await verifyTurnstile("tok", "s", undefined, answer(200, "<html>not json"))).verdict, "error");
+  const down = async () => { throw new TypeError("fetch failed"); };
+  assert.equal((await verifyTurnstile("tok", "s", undefined, down)).verdict, "error");
+});
+
+test("turnstile: only a literal true is success", async () => {
+  for (const success of ["true", 1, null, undefined])
+    assert.notEqual((await verifyTurnstile("tok", "s", undefined, answer(200, { success }))).verdict, "pass");
+});

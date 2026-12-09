@@ -1,5 +1,6 @@
 import { createRateLimiter, MAX_BODY_BYTES, parseEnquiry } from "@/lib/enquiry";
 import { FORM_RECIPIENTS } from "@/lib/mailboxes";
+import { TURNSTILE_ON, verifyTurnstile } from "@/lib/turnstile";
 
 /**
  * Where every form on the site posts: /contact, /enquiries and /testimonials.
@@ -23,6 +24,11 @@ import { FORM_RECIPIENTS } from "@/lib/mailboxes";
  *   ENQUIRY_TO       optional. Sends every form to this one address instead
  *                    of FORM_RECIPIENTS, the address each form's page shows.
  *                    Not set in production.
+ *   TURNSTILE_SECRET_KEY  required only when the site was built with
+ *                    TURNSTILE_SITE_KEY (src/lib/turnstile.ts). Then every
+ *                    submission must carry a token Cloudflare confirms, and a
+ *                    missing secret refuses them all rather than letting any
+ *                    through unchecked.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,6 +88,27 @@ export async function POST(request: Request) {
   if (!perVisitor(visitor) || !overall("all")) {
     console.warn("[enquiry] Rate limit reached.");
     return reply(429, { error: "rate_limited" });
+  }
+
+  if (TURNSTILE_ON) {
+    const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+    if (!secret) {
+      console.error(
+        "[enquiry] The site was built with Turnstile on but TURNSTILE_SECRET_KEY is not set, " +
+          "so this enquiry was NOT sent. Set it as a server-only variable and redeploy.",
+      );
+      return reply(503, { error: "not_configured" });
+    }
+    const token = (body as { turnstile?: unknown }).turnstile;
+    const { verdict, codes } = await verifyTurnstile(token, secret, visitor === "unknown" ? undefined : visitor);
+    if (verdict === "fail") {
+      console.warn(`[enquiry] Turnstile check failed (${codes.join(", ") || "no code"}); NOT sent.`);
+      return reply(403, { error: "challenge" });
+    }
+    if (verdict === "error") {
+      console.error(`[enquiry] Could not verify Turnstile (${codes.join(", ")}), so this enquiry was NOT sent.`);
+      return reply(502, { error: "delivery_failed" });
+    }
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
