@@ -1,5 +1,5 @@
 import { createRateLimiter, MAX_BODY_BYTES, parseEnquiry } from "@/lib/enquiry";
-import { FORM_DELIVERY_ADDRESS } from "@/lib/mailboxes";
+import { FORM_RECIPIENTS } from "@/lib/mailboxes";
 
 /**
  * Where every form on the site posts: /contact, /enquiries and /testimonials.
@@ -20,9 +20,9 @@ import { FORM_DELIVERY_ADDRESS } from "@/lib/mailboxes";
  * Configuration, all server-only (none has a NEXT_PUBLIC_ prefix):
  *   RESEND_API_KEY   required. A sending-only key.
  *   ENQUIRY_FROM     optional. Must be on a domain verified in Resend.
- *   ENQUIRY_TO       optional. Defaults to FORM_DELIVERY_ADDRESS, the mailbox
- *                    delivery was proven to reach, which is deliberately not
- *                    the address the site publishes.
+ *   ENQUIRY_TO       optional. Sends every form to this one address instead
+ *                    of FORM_RECIPIENTS, the address each form's page shows.
+ *                    Not set in production.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         from: process.env.ENQUIRY_FROM?.trim() || DEFAULT_FROM,
-        to: [process.env.ENQUIRY_TO?.trim() || FORM_DELIVERY_ADDRESS],
+        to: [process.env.ENQUIRY_TO?.trim() || FORM_RECIPIENTS[parsed.kind]],
         reply_to: parsed.replyTo,
         subject: parsed.subject,
         text: parsed.text,
