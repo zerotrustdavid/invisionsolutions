@@ -27,7 +27,8 @@ export default function CookiesPage() {
         <h2 className={HEADING}>What this site does not do</h2>
         <p className={`${PROSE} mt-4`}>
           This site sets no cookies of its own, and stores nothing else on your
-          device either: no local storage and no tracking pixels. It runs no
+          device either: no local storage and no tracking pixels
+          {TURNSTILE_ON && ", apart from what Cloudflare's form check keeps, below"}. It runs no
           analytics, advertising or social media scripts, and it embeds no
           videos, maps or other content from third parties
           {TURNSTILE_ON && ", apart from Cloudflare's form check, below"}. Its fonts and images
@@ -56,9 +57,19 @@ export default function CookiesPage() {
               Cloudflare&rsquo;s own site, challenges.cloudflare.com, to check
               that whoever sends a form is not a bot. It usually finishes on its
               own; sometimes it asks you to tick a box. It exists only to protect
-              the forms, and no other page loads it. I do not switch on its
-              optional clearance cookie. Cloudflare explains what it processes
-              in its{" "}
+              the forms, and no other page loads it.
+            </p>
+            <p className={`${PROSE} mt-4`}>
+              Cloudflare&rsquo;s documentation says Turnstile relies on cookies
+              and local storage to keep its state. These belong to
+              Cloudflare&rsquo;s site, not this one. Tested with
+              Cloudflare&rsquo;s test keys, it kept one item in local storage,
+              named{" "}
+              <code className="font-mono text-[0.9em]">cf.turnstile.u</code>,
+              and set no cookie. Like the security cookies above, it is there
+              only to protect the site, not to track you or to advertise to you.
+              I do not switch on its optional clearance cookie. Cloudflare
+              explains what it processes in its{" "}
               <a href="https://www.cloudflare.com/turnstile-privacy-policy/" className="link">
                 Turnstile Privacy Addendum
               </a>

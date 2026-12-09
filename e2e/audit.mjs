@@ -26,6 +26,8 @@ const turnstileFrom = new Set(); // routes that requested Turnstile's origin
 const widgetOn = new Set(); // routes that show the widget
 const cookies = new Set();
 const storage = new Set();
+// Storage described on /cookies, and only possible when the build has Turnstile on.
+const DESCRIBED = new Set(["localStorage:cf.turnstile.u (https://challenges.cloudflare.com)"]);
 
 for (const scheme of SCHEMES) {
   for (const width of WIDTHS) {
@@ -107,6 +109,7 @@ const misplaced = [...turnstileFrom].filter((r) => !widgetOn.has(r));
 if (misplaced.length) { problems++; console.log(`TURNSTILE LOADED WITHOUT A WIDGET on: ${misplaced.join(", ")}`); }
 if (foreign.length) { problems++; console.log(`THIRD-PARTY ORIGINS: ${foreign.join(", ")}`); }
 if (cookies.size) { problems++; console.log("COOKIES SET"); }
-if (storage.size) { problems++; console.log("STORAGE USED"); }
+const undescribed = [...storage].filter((x) => !DESCRIBED.has(x));
+if (undescribed.length) { problems++; console.log(`STORAGE NOT DESCRIBED ON /cookies: ${undescribed.join(", ")}`); }
 console.log(`\nTOTAL PROBLEMS: ${problems}`);
 process.exit(problems ? 1 : 0);

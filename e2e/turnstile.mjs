@@ -81,8 +81,8 @@ for (const route of PAGES) {
   else {
     const token = await waitForToken(page);
     t.ok(token.length > 0, `${route}: the widget produced a token`);
-    const frame = await page.locator(`[data-turnstile] iframe`).first().getAttribute("src").catch(() => "");
-    t.ok(originOf(frame ?? "") === CF, `${route}: the widget's frame is from ${CF}`);
+    // The widget's iframe sits in a shadow root, so look at the page's frames.
+    t.ok(page.frames().some((f) => originOf(f.url()) === CF), `${route}: the widget's frame is from ${CF}`);
   }
   await page.close();
 }
@@ -91,6 +91,7 @@ for (const route of PAGES) {
 for (const [route, phrase] of [
   ["/privacy", "Turnstile Privacy Addendum"],
   ["/cookies", "The form check: Cloudflare Turnstile"],
+  ["/cookies", "cf.turnstile.u"],
   ["/accessibility", "Cloudflare Turnstile"],
 ]) {
   const page = await ctx.newPage();
@@ -115,6 +116,14 @@ if (ON) {
     });
     await page.goto(base + route, { waitUntil: "load" });
     const token = await waitForToken(page);
+    // Count resets. Cloudflare's test token is always the same string, so a
+    // reset cannot be seen in the token itself.
+    await page.evaluate(() => {
+      const api = window.turnstile;
+      window.__resets = 0;
+      const reset = api.reset.bind(api);
+      api.reset = (...a) => { window.__resets++; return reset(...a); };
+    });
     await fill(page);
     await page.locator('form button[type="submit"]').click();
     await page.waitForTimeout(1500);
@@ -124,8 +133,9 @@ if (ON) {
     } else {
       const alert = await page.locator('form [role="alert"]').innerText().catch(() => "");
       t.ok(alert.includes(expect), `${route}: a 403 challenge answer shows the reason ("${alert.split("\n").pop()}")`);
+      const resets = await page.evaluate(() => window.__resets);
       const again = await waitForToken(page);
-      t.ok(again !== "" && again !== token, `${route}: the widget was reset and issued a fresh token`);
+      t.ok(resets >= 1 && again !== "", `${route}: the widget was reset (${resets}) and issued a token again`);
     }
     await page.close();
   }

@@ -65,7 +65,8 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, { onToken: (token: st
           widget.current = api.render(box.current, {
             sitekey: TURNSTILE_SITE_KEY,
             theme: "light",
-            size: "flexible",
+            // Flexible needs at least 300px; below that (small phones) use compact.
+            size: box.current.clientWidth < 300 ? "compact" : "flexible",
             callback: (token: string) => callbacks.current.onToken(token),
             "expired-callback": () => callbacks.current.onToken(null),
             "error-callback": () => {
