@@ -28,6 +28,8 @@ const ON = mode === "on";
 const CF = "https://challenges.cloudflare.com";
 const FORM_PAGES = ["/contact", "/enquiries", "/testimonials"];
 const t = tally();
+// Exact comparisons only: a substring test would also accept a lookalike host.
+const originOf = (url) => { try { return new URL(url).origin; } catch { return ""; } };
 const browser = await launch();
 
 // Fill every visible required field with something valid.
@@ -57,23 +59,24 @@ const ctx = await browser.newContext();
 for (const route of PAGES) {
   const page = await ctx.newPage();
   const cf = [];
-  page.on("request", (r) => r.url().startsWith(CF) && cf.push(r.url()));
+  page.on("request", (r) => originOf(r.url()) === CF && cf.push(r.url()));
   const resp = await page.goto(base + route, { waitUntil: "networkidle" });
   const csp = resp.headers()["content-security-policy"] ?? "";
-  const directive = (name) => (csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(name + " ")) ?? "");
+  // The sources of one directive, as exact tokens.
+  const directive = (name) => (csp.split(";").map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name) ?? []).slice(1);
   const isForm = FORM_PAGES.includes(route);
   const widgets = await page.locator("[data-turnstile]").count();
 
   t.ok(widgets === (ON && isForm ? 1 : 0), `${route}: ${widgets} Turnstile widget(s)`);
   t.ok(directive("script-src").includes(CF) === ON && directive("frame-src").includes(CF) === ON,
-    `${route}: CSP ${ON ? "allows" : "does not mention"} ${CF} in script-src and frame-src`);
+    `${route}: CSP ${ON ? "allows" : "does not list"} ${CF} in script-src and frame-src`);
   t.ok(!directive("connect-src").includes(CF), `${route}: connect-src does not allow Cloudflare`);
   if (!(ON && isForm)) t.ok(cf.length === 0, `${route}: no request to ${CF} (${cf.length})`);
   else {
     const token = await waitForToken(page);
     t.ok(token.length > 0, `${route}: the widget produced a token`);
     const frame = await page.locator(`[data-turnstile] iframe`).first().getAttribute("src").catch(() => "");
-    t.ok((frame ?? "").startsWith(CF), `${route}: the widget's frame is from ${CF}`);
+    t.ok(originOf(frame ?? "") === CF, `${route}: the widget's frame is from ${CF}`);
   }
   await page.close();
 }
