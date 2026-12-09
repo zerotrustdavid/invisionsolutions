@@ -65,9 +65,9 @@ address is added, add it to `e2e/lib.mjs` too. See `e2e/README.md`.
 ## Addresses, company details and legal pages
 
 Every email address the site shows comes from `src/lib/mailboxes.ts`, each with
-one job. Form mail is delivered to `FORM_DELIVERY_ADDRESS`, which is deliberately
-not the published address: it is the mailbox delivery was proven to reach. Do not
-point the forms anywhere new until a live submission has been seen arriving there.
+one job. Each form delivers to the address its own page shows (`FORM_RECIPIENTS`):
+`/contact` and `/testimonials` to `contact@`, `/enquiries` to `info@`. Do not point
+a form anywhere new until a live submission from it has been seen arriving there.
 
 The company's statutory details (name, number, where registered, registered
 office) come from `src/lib/company.ts`. UK law requires them on the site. The

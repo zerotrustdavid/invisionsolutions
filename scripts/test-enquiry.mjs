@@ -5,6 +5,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseEnquiry, createRateLimiter, FORM_SUBJECTS } from "../src/lib/enquiry.ts";
+import {
+  FORM_RECIPIENTS,
+  PUBLIC_CONTACT_ADDRESS,
+  INFO_ADDRESS,
+  ADMIN_ADDRESS,
+  BILLING_ADDRESS,
+} from "../src/lib/mailboxes.ts";
 
 const contact = {
   name: "Ada Lovelace",
@@ -117,4 +124,23 @@ test("the rate limiter allows the limit, then refuses, then recovers", () => {
   assert.equal(allow("b"), true, "another visitor is unaffected");
   t = 1001;
   assert.equal(allow("a"), true, "the window has passed");
+});
+
+test("each form is delivered to the address its own page shows", () => {
+  // The owner's routing, 9 December 2026. The pages showing these addresses are
+  // checked by e2e/behave.mjs.
+  assert.deepEqual(FORM_RECIPIENTS, {
+    contact: PUBLIC_CONTACT_ADDRESS,
+    enquiry: INFO_ADDRESS,
+    testimonial: PUBLIC_CONTACT_ADDRESS,
+  });
+  assert.equal(PUBLIC_CONTACT_ADDRESS, "contact@invisionsolutions.co.uk");
+  assert.equal(INFO_ADDRESS, "info@invisionsolutions.co.uk");
+});
+
+test("every form has a recipient, and every recipient is a published address", () => {
+  assert.deepEqual(Object.keys(FORM_RECIPIENTS).sort(), Object.keys(FORM_SUBJECTS).sort());
+  const published = [PUBLIC_CONTACT_ADDRESS, INFO_ADDRESS, ADMIN_ADDRESS, BILLING_ADDRESS];
+  for (const [kind, to] of Object.entries(FORM_RECIPIENTS))
+    assert.ok(published.includes(to), `${kind} goes to ${to}, which the site does not publish`);
 });

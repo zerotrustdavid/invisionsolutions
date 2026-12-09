@@ -1,5 +1,7 @@
+import type { FormKind } from "./enquiry";
+
 /**
- * Every address the site publishes, and the one it delivers form mail to.
+ * Every address the site publishes, and where each form delivers its mail.
  *
  * Each published address has one job, so a visitor is never left guessing which
  * to use, and each was checked to receive mail before it went on the site.
@@ -16,17 +18,28 @@ export const ADMIN_ADDRESS = "admin@invisionsolutions.co.uk";
 export const BILLING_ADDRESS = "billing@invisionsolutions.co.uk";
 
 /**
- * Where form submissions are delivered unless ENQUIRY_TO overrides it.
+ * Where each form's submissions are delivered, unless ENQUIRY_TO overrides all
+ * three: the address the form's own page shows, so mail arrives where the
+ * visitor was told it would.
  *
- * Deliberately not the published address. Form delivery is the lead path, and
- * this is the mailbox it was proven to reach end to end on the live site, so
- * changing what the site publishes does not move where leads land. Change this
- * only after a live submission has been seen arriving at the new address.
+ *   /contact       contact@
+ *   /enquiries     info@
+ *   /testimonials  contact@
  *
- * Before this the forms posted from the browser to a third-party form service
- * using a public key, with the recipient set in that service's dashboard. The
- * code could not see that setting, and on 27 November 2026 a form reported
- * "sent" while nothing arrived. The forms now post to /api/enquiry; see
+ * Until 9 December 2026 all three went to one unpublished mailbox, because it
+ * was the only one proven to receive form mail. contact@ and info@ were then
+ * proven to receive mail, and the owner chose this routing. Change a form's
+ * address only after a live submission from that form is seen arriving at the
+ * new one.
+ *
+ * Before any of this the forms posted from the browser to a third-party form
+ * service using a public key, with the recipient set in that service's
+ * dashboard. The code could not see that setting, and on 27 November 2026 a form
+ * reported "sent" while nothing arrived. The forms now post to /api/enquiry; see
  * src/app/api/enquiry/route.ts, the one place the mail environment is read.
  */
-export const FORM_DELIVERY_ADDRESS = "david@invisionsolutions.co.uk";
+export const FORM_RECIPIENTS = {
+  contact: PUBLIC_CONTACT_ADDRESS,
+  enquiry: INFO_ADDRESS,
+  testimonial: PUBLIC_CONTACT_ADDRESS,
+} as const satisfies Record<FormKind, string>;
