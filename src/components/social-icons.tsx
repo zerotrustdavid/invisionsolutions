@@ -30,27 +30,6 @@ function GitHubIcon({ size = 18 }: IconProps) {
   );
 }
 
-function InstagramIcon({ size = 18 }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <rect x="2" y="2" width="20" height="20" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 export const PERSONAL_LINKEDIN_URL = "https://www.linkedin.com/in/dblevi/";
 
 /**
@@ -69,11 +48,6 @@ export const SOCIAL_LINKS = [
     href: "https://github.com/zerotrustdavid",
     label: "David Levi on GitHub",
     Icon: GitHubIcon,
-  },
-  {
-    href: "https://www.instagram.com/invision.solutions/",
-    label: "Invision Solutions on Instagram",
-    Icon: InstagramIcon,
   },
 ];
 
