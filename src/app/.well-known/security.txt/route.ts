@@ -12,7 +12,9 @@ import { ADMIN_ADDRESS } from "@/lib/mailboxes";
  * statically generated, so the date is computed at build time and is therefore
  * refreshed by every deployment. It lapses only if the site goes about ten
  * months without being redeployed, which is the failure to watch for: an
- * expired security.txt is treated by tooling as absent.
+ * expired security.txt is treated by tooling as absent. The hourly `Live commit`
+ * workflow runs scripts/check-security-txt.mjs against the live file and fails
+ * when fewer than 90 days remain, which is the prompt to redeploy.
  */
 export const dynamic = "force-static";
 
