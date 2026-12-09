@@ -17,8 +17,9 @@
  *   --check       (default) self-test, then compare, retrying for a while so a
  *                 build still in progress after a merge is not reported as a
  *                 regression.
- *   --probe       self-test, then one read of the live site. Fails only if the
- *                 site cannot be read at all (blocked, challenged, no answer).
+ *   --probe       self-test, then reads of the live site until one gets an
+ *                 answer (default 6 x 30s). Fails only if none does (blocked,
+ *                 challenged, no answer).
  *                 Used on pull requests, where a mismatch with `main` is normal.
  *   --self-test   the self-test alone.
  *
@@ -225,7 +226,17 @@ await selfTest();
 if (mode === "self-test") process.exit(0);
 
 if (mode === "probe") {
-  const live = await readLive(SITE);
+  // Cloudflare has challenged the first requests from a fresh runner and then
+  // let later ones through, so one refused read is not yet an answer.
+  const attempts = Number(process.env.ATTEMPTS) || 6;
+  const intervalMs = (Number(process.env.INTERVAL_SECONDS) || 30) * 1000;
+  let live;
+  for (let i = 1; i <= attempts; i++) {
+    live = await readLive(SITE);
+    if (live.commit || live.status === 404 || i === attempts) break;
+    console.log(`Attempt ${i} of ${attempts}: ${live.reason}. Trying again in ${intervalMs / 1000}s.`);
+    await sleep(intervalMs);
+  }
   if (live.commit) {
     report(true, `${SITE} is readable from here and reports ${short(live.commit)}.`);
   } else if (live.status === 404) {
