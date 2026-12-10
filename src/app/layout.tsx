@@ -3,6 +3,8 @@ import { Newsreader, IBM_Plex_Sans } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { SITE_URL, SITE_NAME, ORGANISATION_JSON_LD } from "@/lib/metadata";
+import { SiteAnalytics } from "@/components/site-analytics";
+import { ANALYTICS_ON } from "@/lib/analytics";
 import "./globals.css";
 
 /*
@@ -86,6 +88,7 @@ export default function RootLayout({
         <Footer />
         {/* Static, build-time data only. No visitor input reaches this. */}
         <script type="application/ld+json">{JSON.stringify(ORGANISATION_JSON_LD)}</script>
+        {ANALYTICS_ON && <SiteAnalytics />}
       </body>
     </html>
   );

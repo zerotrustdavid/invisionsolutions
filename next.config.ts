@@ -82,7 +82,14 @@ const nextConfig: NextConfig = {
 
   // Compiled into server and browser code alike. Public by design: a site key
   // is shown in every page that renders the widget. The secret is never here.
-  env: { TURNSTILE_SITE_KEY: turnstileSiteKey },
+  // ANALYTICS_ON: Vercel Web Analytics runs only in a production build on Vercel
+  // (VERCEL_ENV is set by Vercel at build time). Local and CI builds have none,
+  // so their checks see no analytics request, and the legal pages describe it
+  // exactly when it runs (src/lib/analytics.ts).
+  env: {
+    TURNSTILE_SITE_KEY: turnstileSiteKey,
+    ANALYTICS_ON: process.env.VERCEL_ENV === "production" ? "1" : "",
+  },
 
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
