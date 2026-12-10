@@ -5,6 +5,7 @@ import { Section, PageHead } from "@/components/ui";
 import { ADMIN_ADDRESS } from "@/lib/mailboxes";
 import { COMPANY, REGISTERED_OFFICE_LINE } from "@/lib/company";
 import { TURNSTILE_ON } from "@/lib/turnstile";
+import { ANALYTICS_ON } from "@/lib/analytics";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy notice",
@@ -45,7 +46,8 @@ export default function PrivacyPage() {
 
         <h2 className={HEADING}>What I collect</h2>
         <p className={`${PROSE} mt-4`}>
-          Only what you choose to send me. When you use the contact, enquiries
+          Only what you choose to send me
+          {ANALYTICS_ON && ", plus the visit statistics described below"}. When you use the contact, enquiries
           or testimonial form, I receive what you type into it: your name, email
           address, your company if you give it, and your message. The contact
           form also asks what kind of engagement you have in mind. The
@@ -59,6 +61,20 @@ export default function PrivacyPage() {
           server&rsquo;s working memory. It is not stored, and the address is
           not sent to me.
         </p>
+        {ANALYTICS_ON && (
+          <p className={`${PROSE} mt-4`}>
+            To see which pages are read, the site counts visits with Vercel Web
+            Analytics. For each page you view, Vercel receives the page&rsquo;s
+            address, without anything after a question mark in it, and, if you
+            followed a link from another site, the address of the page that
+            link was on. Like any web request, it also carries your
+            network address and browser details, from which Vercel&rsquo;s
+            reports show country, device type, operating system and browser.
+            Nothing is stored on your device for this. If your browser sends a
+            Global Privacy Control or Do Not Track signal, the statistics script
+            is not loaded at all.
+          </p>
+        )}
 
         <h2 className={HEADING}>Why I use it, and my lawful basis</h2>
         <ul className={LIST}>
@@ -78,6 +94,13 @@ export default function PrivacyPage() {
             To keep the records the law requires if we work together, such as
             those needed for tax. That is a legal obligation.
           </li>
+          {ANALYTICS_ON && (
+            <li>
+              To see which pages are read, through Vercel Web Analytics
+              (above). That is my legitimate interest in understanding how this
+              site is used so that I can improve it.
+            </li>
+          )}
           {TURNSTILE_ON && (
             <li>
               To keep the forms free of automated abuse, through Cloudflare
@@ -112,6 +135,7 @@ export default function PrivacyPage() {
             hosts this site and keeps the technical request logs any host keeps,
             such as the page requested and the network address it was
             requested from.
+            {ANALYTICS_ON && " It also provides the visit statistics described above."}
           </li>
           <li>
             <strong className="font-medium text-ink">Cloudflare</strong>, which
@@ -152,8 +176,10 @@ export default function PrivacyPage() {
 
         <h2 className={HEADING}>Cookies and tracking</h2>
         <p className={`${PROSE} mt-4`}>
-          This site sets no cookies of its own and runs no analytics,
-          advertising or tracking scripts. Its fonts are served from the site
+          {ANALYTICS_ON
+            ? "This site sets no cookies of its own and runs no advertising scripts or anything that follows you to other sites. Its visit statistics, described above, store nothing on your device."
+            : "This site sets no cookies of its own and runs no analytics, advertising or tracking scripts."}{" "}
+          Its fonts are served from the site
           itself, not from a third party. The{" "}
           <Link href="/cookies" className="link">
             cookie policy
@@ -194,7 +220,7 @@ export default function PrivacyPage() {
           the date below.
         </p>
 
-        <p className="t-label mt-14">Last updated {TURNSTILE_ON ? "9" : "8"} December 2026.</p>
+        <p className="t-label mt-14">Last updated {ANALYTICS_ON ? "10" : TURNSTILE_ON ? "9" : "8"} December 2026.</p>
       </Section>
     </>
   );

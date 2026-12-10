@@ -4,11 +4,13 @@ import { pageMetadata } from "@/lib/metadata";
 import { Section, PageHead } from "@/components/ui";
 import { ADMIN_ADDRESS } from "@/lib/mailboxes";
 import { TURNSTILE_ON } from "@/lib/turnstile";
+import { ANALYTICS_ON } from "@/lib/analytics";
 
 export const metadata: Metadata = pageMetadata({
   title: "Cookie policy",
-  description:
-    "This site sets no cookies of its own and runs no analytics or tracking. The only cookie it may involve is a security cookie set by Cloudflare.",
+  description: ANALYTICS_ON
+    ? "This site sets no cookies of its own. Its visit statistics store nothing on your device. The only cookie it may involve is a security cookie set by Cloudflare."
+    : "This site sets no cookies of its own and runs no analytics or tracking. The only cookie it may involve is a security cookie set by Cloudflare.",
   path: "/cookies",
 });
 
@@ -20,7 +22,11 @@ export default function CookiesPage() {
     <>
       <PageHead
         title="Cookie policy."
-        lede="Short, because there is very little to say: this site sets no cookies of its own, and nothing on it tracks you."
+        lede={
+          ANALYTICS_ON
+            ? "Short, because there is very little to say: this site sets no cookies of its own, and stores nothing on your device to recognise you."
+            : "Short, because there is very little to say: this site sets no cookies of its own, and nothing on it tracks you."
+        }
       />
 
       <Section label="Cookie policy">
@@ -29,7 +35,7 @@ export default function CookiesPage() {
           This site sets no cookies of its own, and stores nothing else on your
           device either: no local storage and no tracking pixels
           {TURNSTILE_ON && ", apart from what Cloudflare's form check keeps, below"}. It runs no
-          analytics, advertising or social media scripts, and it embeds no
+          {ANALYTICS_ON ? " advertising" : " analytics, advertising"} or social media scripts, and it embeds no
           videos, maps or other content from third parties
           {TURNSTILE_ON && ", apart from Cloudflare's form check, below"}. Its fonts and images
           come from the site itself. Sending a form stores nothing on your
@@ -78,6 +84,30 @@ export default function CookiesPage() {
           </>
         )}
 
+        {ANALYTICS_ON && (
+          <>
+            <h2 className={HEADING}>Visit statistics: Vercel Web Analytics</h2>
+            <p className={`${PROSE} mt-4`}>
+              To see which pages are read, the site counts visits with Vercel
+              Web Analytics. Its script is served from this site and sends each
+              page view back to this site, where Vercel records it. It sets no
+              cookie and writes nothing to your device. It does look in local
+              storage for one item,{" "}
+              <code className="font-mono text-[0.9em]">__va_attribution</code>,
+              which exists only on sites that identify their visitors. This site
+              does not, so the item is never created.
+            </p>
+            <p className={`${PROSE} mt-4`}>
+              If your browser sends a Global Privacy Control or Do Not Track
+              signal, the script is not loaded at all. The{" "}
+              <Link href="/privacy" className="link">
+                privacy notice
+              </Link>{" "}
+              says what each page view tells Vercel.
+            </p>
+          </>
+        )}
+
         <h2 className={HEADING}>Controlling cookies</h2>
         <p className={`${PROSE} mt-4`}>
           You can block or delete cookies in your browser&rsquo;s settings. The
@@ -88,7 +118,7 @@ export default function CookiesPage() {
         <h2 className={HEADING}>If this changes</h2>
         <p className={`${PROSE} mt-4`}>
           If I ever add something that stores information on your device and is
-          not strictly necessary, such as analytics, I will update this page
+          not strictly necessary{ANALYTICS_ON ? "" : ", such as analytics"}, I will update this page
           first and ask for your consent wherever the law requires it.
         </p>
 
@@ -105,7 +135,7 @@ export default function CookiesPage() {
           covers everything else about your data.
         </p>
 
-        <p className="t-label mt-14">Last updated {TURNSTILE_ON ? "9" : "8"} December 2026.</p>
+        <p className="t-label mt-14">Last updated {ANALYTICS_ON ? "10" : TURNSTILE_ON ? "9" : "8"} December 2026.</p>
       </Section>
     </>
   );

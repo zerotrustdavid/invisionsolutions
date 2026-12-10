@@ -90,9 +90,18 @@ registered office there must match Companies House exactly; change it only after
 the change is filed.
 
 `/privacy`, `/terms`, `/cookies` and `/accessibility` make statements of fact
-about the site: no cookies of its own, no analytics, no third-party embeds, who
-processes form data. Adding a script, an embed, a cookie, a font host or a new
+about the site: no cookies of its own, what the visit statistics do, no
+third-party embeds, who processes form data. Adding a script, an embed, a cookie, a font host or a new
 processor makes them false. Update them in the same change, and say so in the PR.
+
+Vercel Web Analytics runs only in a production build on Vercel: `ANALYTICS_ON`
+is compiled in from `VERCEL_ENV` (`src/lib/analytics.ts`), and the legal pages
+switch their wording on the same value. `src/components/site-analytics.tsx` skips
+it for Global Privacy Control and Do Not Track and strips query strings. The
+legal pages say it sets no cookie and writes nothing to the device, which holds
+only while the site never calls the script's `identify`, `group` or
+`enableCookie`. Its script does nothing in an automated browser, so the CI checks
+cannot see it.
 
 ## Design
 
