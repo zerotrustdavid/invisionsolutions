@@ -49,9 +49,13 @@ export default function CookiesPage() {
           such as <code className="font-mono text-[0.9em]">__cf_bm</code> or{" "}
           <code className="font-mono text-[0.9em]">cf_clearance</code>, which
           helps it tell people from bots. These are security cookies: they are
-          strictly necessary to protect the site, they are not used to track
-          you or to advertise to you, and they are short-lived, usually lasting
-          about 30 minutes. Strictly necessary cookies do not need your consent, which is why this
+          strictly necessary to protect the site, and they are not used to
+          track you or to advertise to you. Cloudflare says{" "}
+          <code className="font-mono text-[0.9em]">__cf_bm</code> expires after
+          30 minutes of inactivity.{" "}
+          <code className="font-mono text-[0.9em]">cf_clearance</code> can last
+          much longer: on a test visit in December 2026, Cloudflare set it to
+          expire in 2027. Strictly necessary cookies do not need your consent, which is why this
           site does not show a cookie banner.
         </p>
 
